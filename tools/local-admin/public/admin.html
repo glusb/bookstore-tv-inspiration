@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>未来书店 · 内容管理</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>未来书店内容管理</h1>
+      <p>修改句子、背景图片和轻音乐；电视会自动拉取最新版本。</p>
+    </div>
+    <div class="top-actions">
+      <span class="status" id="saveStatus">正在读取配置…</span>
+      <button class="primary" id="saveBtn" type="button">保存并发布</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <h2>基础设置</h2>
+      <div class="form-grid">
+        <label>店铺名称<input id="storeName" type="text" maxlength="30"></label>
+        <label>副标题<input id="subtitle" type="text" maxlength="60"></label>
+        <label>每句停留秒数<input id="rotateSeconds" type="number" min="5" max="300" step="1"></label>
+        <label>背景模式
+          <select id="backgroundMode">
+            <option value="gradient">主题渐变</option>
+            <option value="image">背景图片轮播</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>励志句子</h2>
+        <button class="soft" id="addQuoteBtn" type="button">新增一句</button>
+      </div>
+      <p class="hint">电视会按本地日期选择第一句，然后按顺序轮播。句子数量变化后，每日对应关系也会变化。</p>
+      <div id="quoteList" class="list"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>背景图片</h2>
+        <label class="file-btn">上传图片<input id="imageInput" type="file" accept="image/*" multiple hidden></label>
+      </div>
+      <p class="hint">建议横屏大图，例如 1920×1080。图片会保存在门店电脑，电视通过同一 Wi-Fi 读取。</p>
+      <div id="imageList" class="media-grid"></div>
+      <div class="mode-note" id="imageModeNote">当前使用主题渐变。上传图片后，请把上方“背景模式”改为“背景图片轮播”。</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>轻音乐</h2>
+        <label class="file-btn">上传音乐<input id="musicInput" type="file" accept="audio/*" hidden></label>
+      </div>
+      <div class="form-grid music-grid">
+        <label class="check"><input id="musicEnabled" type="checkbox"> 开启背景音乐</label>
+        <label>音量<input id="musicVolume" type="number" min="0" max="0.5" step="0.01"></label>
+      </div>
+      <div id="musicList" class="media-grid"></div>
+      <div class="mode-note">不上传音乐时，电视使用程序内置生成式轻音乐；上传音乐后，电视优先播放你上传的文件。</div>
+    </section>
+
+    <section class="panel">
+      <h2>电视端地址</h2>
+      <p class="hint" id="lanHint">正在读取本机局域网地址…</p>
+      <code id="remoteUrl">读取中</code>
+      <p class="hint">第一次安装电视应用时，需要把上述地址写入展示页的 config.js。以后改句子、图片和音乐都不用再编译。</p>
+    </section>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>
