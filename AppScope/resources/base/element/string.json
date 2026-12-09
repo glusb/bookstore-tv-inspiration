@@ -1,0 +1,12 @@
+{
+  "resource": [
+    {
+      "name": "app_name",
+      "value": "书店每日励志"
+    },
+    {
+      "name": "app_description",
+      "value": "每日更新的书店大屏励志展示程序"
+    }
+  ]
+}
