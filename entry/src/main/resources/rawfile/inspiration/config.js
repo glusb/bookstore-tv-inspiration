@@ -5,9 +5,17 @@ window.BOOKSTORE_CONFIG = {
   showClock: true,
   dateLocale: "zh-CN",
 
+  remote: {
+    enabled: true,
+    endpoint: "http://192.168.1.10:8787/api/config",
+    refreshSeconds: 60,
+    applyBackground: true,
+    applyMusic: true
+  },
+
   background: {
-    mode: "gradient",
-    images: [],
+    mode: "image",
+    images: ["backgrounds/forest-light.png"],
     themes: {
       dawn: { label: "晨光", accent: "#F7C987", glow: "rgba(247, 201, 135, 0.32)", bgA: "#111827", bgB: "#3B2233" },
       paper: { label: "纸页", accent: "#F3E3C3", glow: "rgba(243, 227, 195, 0.26)", bgA: "#16201C", bgB: "#3A2B22" },
@@ -21,6 +29,7 @@ window.BOOKSTORE_CONFIG = {
   music: {
     enabled: true,
     volume: 0.16,
-    mode: "generated"
+    mode: "file",
+    src: "audio/chinese-calm.wav"
   }
 };

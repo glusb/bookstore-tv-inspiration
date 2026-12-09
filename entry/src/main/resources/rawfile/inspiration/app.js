@@ -7,6 +7,8 @@
   var quotes = Array.isArray(window.BOOKSTORE_QUOTES) ? window.BOOKSTORE_QUOTES : [];
   var rotateSeconds = Math.max(5, Number(config.rotateSeconds) || 45);
   var showClock = config.showClock !== false;
+  var remoteConfig = config.remote || {};
+  var remoteLoaded = false;
 
   var defaultThemes = {
     dawn: { label: '晨光', accent: '#F7C987', glow: 'rgba(247, 201, 135, 0.32)', bgA: '#111827', bgB: '#3B2233' },
@@ -17,16 +19,23 @@
     night: { label: '夜色', accent: '#C7B8FF', glow: 'rgba(199, 184, 255, 0.28)', bgA: '#0B1020', bgB: '#24214A' }
   };
 
-  var configuredThemes = bgConfig.themes || {};
-  var themeNames = {};
-  Object.keys(defaultThemes).forEach(function (name) { themeNames[name] = true; });
-  Object.keys(configuredThemes).forEach(function (name) { themeNames[name] = true; });
-
   var themes = {};
-  Object.keys(themeNames).forEach(function (name) {
-    themes[name] = Object.assign({}, defaultThemes[name] || {}, configuredThemes[name] || {});
-  });
-  var themeKeys = Object.keys(themes);
+  var themeKeys = [];
+  var backgroundImages = [];
+
+  function rebuildThemeConfig() {
+    var configuredThemes = bgConfig.themes || {};
+    var themeNames = {};
+    Object.keys(defaultThemes).forEach(function (name) { themeNames[name] = true; });
+    Object.keys(configuredThemes).forEach(function (name) { themeNames[name] = true; });
+
+    themes = {};
+    Object.keys(themeNames).forEach(function (name) {
+      themes[name] = Object.assign({}, defaultThemes[name] || {}, configuredThemes[name] || {});
+    });
+    themeKeys = Object.keys(themes);
+    backgroundImages = Array.isArray(bgConfig.images) ? bgConfig.images : [];
+  }
 
   var el = {
     storeName: document.getElementById('storeName'),
@@ -36,7 +45,6 @@
     quoteCard: document.getElementById('quoteCard'),
     quoteText: document.getElementById('quoteText'),
     quoteSource: document.getElementById('quoteSource'),
-    progressBar: document.getElementById('progressBar'),
     dayLabel: document.getElementById('dayLabel'),
     meta: document.getElementById('meta'),
     musicToggle: document.getElementById('musicToggle'),
@@ -50,9 +58,10 @@
   var paused = false;
   var bgOverride = null;
   var imageIndex = 0;
-  var backgroundImages = Array.isArray(bgConfig.images) ? bgConfig.images : [];
   var musicWanted = musicConfig.enabled !== false;
   var musicUnlocked = false;
+
+  rebuildThemeConfig();
 
   function createMusicEngine() {
     var AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -60,9 +69,54 @@
     var master = null;
     var filter = null;
     var playing = false;
-    var noteIndex = 0;
-    var notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
-    var volume = Math.max(0, Math.min(0.5, Number(musicConfig.volume) || 0.16));
+    var stepIndex = 0;
+    // 书屋轻音乐：Cmaj7 - Am7 - Fmaj7 - G7 的舒缓琶音进行
+    var chords = [
+      [261.63, 329.63, 392.00, 493.88],
+      [220.00, 261.63, 329.63, 392.00],
+      [174.61, 261.63, 329.63, 440.00],
+      [196.00, 293.66, 349.23, 440.00]
+    ];
+    var fileAudio = null;
+
+    function currentVolume() {
+      return Math.max(0, Math.min(0.5, Number(musicConfig.volume) || 0.16));
+    }
+
+    function currentSrc() {
+      return musicConfig.mode === 'file' && musicConfig.src ? String(musicConfig.src) : '';
+    }
+
+    function ensureAudio() {
+      var src = currentSrc();
+      if (!src) {
+        return null;
+      }
+      if (!fileAudio) {
+        fileAudio = new Audio();
+        fileAudio.loop = true;
+        fileAudio.preload = 'auto';
+      }
+      var absoluteSrc = new URL(src, window.location.href).href;
+      if (fileAudio.src !== absoluteSrc) {
+        fileAudio.src = absoluteSrc;
+      }
+      fileAudio.volume = currentVolume();
+      return fileAudio;
+    }
+
+    function makeImpulseResponse(context, seconds, decay) {
+      var rate = context.sampleRate;
+      var length = Math.max(1, Math.floor(rate * seconds));
+      var impulse = context.createBuffer(2, length, rate);
+      for (var channel = 0; channel < 2; channel += 1) {
+        var data = impulse.getChannelData(channel);
+        for (var i = 0; i < length; i += 1) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+        }
+      }
+      return impulse;
+    }
 
     function ensure() {
       if (!AudioContextClass || ctx) {
@@ -72,40 +126,54 @@
       ctx = new AudioContextClass();
       master = ctx.createGain();
       master.gain.value = 0;
+      master.connect(ctx.destination);
 
       filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 1500;
+      filter.frequency.value = 2200;
+      filter.Q.value = 0.2;
       filter.connect(master);
-      master.connect(ctx.destination);
 
-      [174.61, 220.00, 261.63].forEach(function (frequency, index) {
+      // 书屋空间感：一层柔和混响，让钢琴音更温润
+      if (ctx.createConvolver) {
+        var convolver = ctx.createConvolver();
+        convolver.buffer = makeImpulseResponse(ctx, 2.4, 2.6);
+        var wet = ctx.createGain();
+        wet.gain.value = 0.35;
+        filter.connect(convolver);
+        convolver.connect(wet);
+        wet.connect(master);
+      }
+
+      // 温暖的持续铺底：低音与五度音缓慢起伏
+      [130.81, 196.00].forEach(function (frequency, index) {
         var oscillator = ctx.createOscillator();
         oscillator.type = 'sine';
         oscillator.frequency.value = frequency;
 
         var gain = ctx.createGain();
-        gain.gain.value = 0.04;
-        oscillator.connect(gain);
-        gain.connect(filter);
-        oscillator.start();
+        gain.gain.value = 0.028;
 
         var lfo = ctx.createOscillator();
         lfo.type = 'sine';
-        lfo.frequency.value = 0.05 + index * 0.012;
-
+        lfo.frequency.value = 0.045 + index * 0.01;
         var lfoGain = ctx.createGain();
-        lfoGain.gain.value = 0.025;
+        lfoGain.gain.value = 0.012;
         lfo.connect(lfoGain);
         lfoGain.connect(gain.gain);
+
+        oscillator.connect(gain);
+        gain.connect(filter);
+        oscillator.start();
         lfo.start();
       });
 
+      // 每 720ms 走一步琶音，四步换一个和弦
       window.setInterval(function () {
         if (playing) {
           playNote();
         }
-      }, 2600);
+      }, 720);
 
       return true;
     }
@@ -116,36 +184,56 @@
       }
 
       var now = ctx.currentTime;
-      var oscillator = ctx.createOscillator();
-      oscillator.type = 'triangle';
-      oscillator.frequency.value = notes[noteIndex % notes.length];
-      noteIndex += 1;
+      var chord = chords[Math.floor(stepIndex / 4) % chords.length];
+      var degree = stepIndex % 4;
 
-      var gain = ctx.createGain();
-      gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(0.06, now + 0.25);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+      // 钢琴式触键：起音快、衰减长，并叠一层轻八度
+      [0, 7].forEach(function (semiOffset, layer) {
+        var oscillator = ctx.createOscillator();
+        oscillator.type = layer === 0 ? 'triangle' : 'sine';
+        oscillator.frequency.value = chord[degree] * Math.pow(2, semiOffset / 12);
 
-      oscillator.connect(gain);
-      gain.connect(filter);
-      oscillator.start(now);
-      oscillator.stop(now + 1.9);
+        var gain = ctx.createGain();
+        var peak = layer === 0 ? 0.055 : 0.018;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(peak, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+
+        oscillator.connect(gain);
+        gain.connect(filter);
+        oscillator.start(now);
+        oscillator.stop(now + 2.7);
+      });
+
+      stepIndex += 1;
     }
 
     return {
-      supported: !!AudioContextClass,
+      get supported() { return !!AudioContextClass || !!currentSrc(); },
       get playing() { return playing; },
       start: function () {
+        var audio = ensureAudio();
+        if (audio) {
+          var promise = audio.play();
+          if (promise && promise.catch) {
+            promise.catch(function () {});
+          }
+          playing = true;
+          return true;
+        }
         if (!ensure()) {
           return false;
         }
         ctx.resume();
         playing = true;
-        master.gain.setTargetAtTime(volume, ctx.currentTime, 0.8);
+        master.gain.setTargetAtTime(currentVolume(), ctx.currentTime, 0.8);
         return true;
       },
       stop: function () {
         playing = false;
+        if (fileAudio) {
+          fileAudio.pause();
+        }
         if (!ctx || !master) {
           return;
         }
@@ -157,12 +245,24 @@
         }, 600);
       },
       suspend: function () {
+        if (fileAudio) {
+          fileAudio.pause();
+        }
         if (ctx && ctx.state === 'running') {
           ctx.suspend();
         }
       },
       resume: function () {
-        if (playing && ctx && ctx.state === 'suspended') {
+        if (!playing) {
+          return;
+        }
+        if (fileAudio) {
+          var promise = fileAudio.play();
+          if (promise && promise.catch) {
+            promise.catch(function () {});
+          }
+        }
+        if (ctx && ctx.state === 'suspended') {
           ctx.resume();
         }
       }
@@ -280,6 +380,103 @@
     updateBackgroundButton();
   }
 
+  function applyRemotePayload(payload) {
+    if (!payload || typeof payload !== 'object') {
+      return;
+    }
+
+    var nextConfig = payload.config && typeof payload.config === 'object' ? payload.config : {};
+    var mergedConfig = Object.assign({}, config, nextConfig);
+    mergedConfig.remote = remoteConfig;
+    config = mergedConfig;
+    bgConfig = config.background || {};
+    musicConfig = config.music || {};
+
+    if (Array.isArray(payload.quotes)) {
+      quotes = payload.quotes;
+    }
+
+    rotateSeconds = Math.max(5, Number(config.rotateSeconds) || 45);
+    showClock = config.showClock !== false;
+    musicWanted = musicConfig.enabled !== false;
+    rebuildThemeConfig();
+
+    if (el.storeName) {
+      el.storeName.textContent = config.storeName || '未來書店';
+    }
+    if (el.subtitle) {
+      el.subtitle.textContent = config.subtitle || '每天一句，陪你翻开新的一页';
+    }
+    if (el.meta) {
+      el.meta.style.display = showClock ? '' : 'none';
+    }
+
+    if (quotes.length) {
+      dailyIndex = getDayStamp(new Date()) % quotes.length;
+    } else {
+      dailyIndex = 0;
+    }
+
+    if (!remoteLoaded) {
+      currentIndex = dailyIndex;
+      remoteLoaded = true;
+    } else {
+      currentIndex = currentIndex % Math.max(1, quotes.length);
+    }
+    phaseStart = Date.now();
+
+    if (remoteConfig.applyBackground !== false) {
+      if (bgConfig.mode === 'image' && backgroundImages.length) {
+        imageIndex = imageIndex % backgroundImages.length;
+        applyBackgroundImage(backgroundImages[imageIndex]);
+      } else {
+        applyBackgroundImage('');
+      }
+    }
+
+    if (remoteConfig.applyMusic !== false) {
+      var wasPlaying = musicEngine.playing;
+      if (wasPlaying) {
+        musicEngine.stop();
+      }
+      if (musicWanted && wasPlaying) {
+        musicUnlocked = true;
+        musicEngine.start();
+      }
+    }
+
+    renderQuote();
+    updateMusicButton();
+    updateBackgroundButton();
+  }
+
+  function refreshRemoteConfig() {
+    if (!remoteConfig.enabled || !remoteConfig.endpoint) {
+      return;
+    }
+
+    var endpoint = String(remoteConfig.endpoint);
+    if (!window.fetch) {
+      window.BOOKSTORE_REMOTE_STATUS = 'unsupported';
+      return;
+    }
+
+    window.fetch(endpoint, { cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) {
+          throw new Error('HTTP ' + response.status);
+        }
+        return response.json();
+      })
+      .then(function (payload) {
+        applyRemotePayload(payload);
+        window.BOOKSTORE_REMOTE_STATUS = 'ok';
+      })
+      .catch(function (error) {
+        window.BOOKSTORE_REMOTE_STATUS = 'error: ' + (error && error.message ? error.message : 'unknown');
+      });
+  }
+
   function renderQuote() {
     if (!quotes.length) {
       el.quoteText.textContent = '今日文案尚未配置。';
@@ -323,7 +520,6 @@
         advance();
         elapsed = 0;
       }
-      el.progressBar.style.transform = 'scaleX(' + Math.min(1, elapsed / rotateSeconds) + ')';
     }
   }
 
@@ -352,6 +548,10 @@
     window.setInterval(tick, 1000);
     updateMusicButton();
     updateBackgroundButton();
+
+    refreshRemoteConfig();
+    var refreshMs = Math.max(15, Number(remoteConfig.refreshSeconds) || 60) * 1000;
+    window.setInterval(refreshRemoteConfig, refreshMs);
 
     if (el.musicToggle) {
       el.musicToggle.addEventListener('click', toggleMusic);
