@@ -12,3 +12,5 @@ entry/build/
 local.properties
 *.log
 .DS_Store
+tools/local-admin/data/uploads/*
+!tools/local-admin/data/uploads/.gitkeep
