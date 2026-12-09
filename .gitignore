@@ -1,0 +1,14 @@
+node_modules/
+oh_modules/
+.idea/
+.vscode/
+.cxx/
+.preview/
+build/
+entry/build/
+*.hap
+*.hap.gz
+*.app
+local.properties
+*.log
+.DS_Store
