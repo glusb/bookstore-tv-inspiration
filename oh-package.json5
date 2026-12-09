@@ -1,0 +1,8 @@
+{
+  "modelVersion": "26.0.0",
+  "name": "bookstore-tv-inspiration",
+  "version": "0.1.0",
+  "description": "书店华为智慧屏每日励志动态展示程序",
+  "dependencies": {},
+  "devDependencies": {}
+}
