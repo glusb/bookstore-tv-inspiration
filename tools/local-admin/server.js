@@ -8,6 +8,7 @@ const PUBLIC_DIR = path.join(BASE_DIR, 'public');
 const DATA_DIR = path.join(BASE_DIR, 'data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const CONFIG_PATH = path.join(DATA_DIR, 'config.json');
+const DISPLAY_DIR = path.resolve(BASE_DIR, '../../entry/src/main/resources/rawfile/inspiration');
 const PORT = Number(process.env.PORT || 8787);
 const MAX_BODY_BYTES = 40 * 1024 * 1024;
 
@@ -72,6 +73,24 @@ function sendFile(res, filePath) {
     'Cache-Control': 'no-store'
   });
   fs.createReadStream(filePath).pipe(res);
+}
+
+function sendDisplayConfig(res) {
+  const sourcePath = path.join(DISPLAY_DIR, 'config.js');
+  if (!fs.existsSync(sourcePath) || !fs.statSync(sourcePath).isFile()) {
+    sendText(res, 404, 'Not found');
+    return;
+  }
+  const source = fs.readFileSync(sourcePath, 'utf8');
+  const override = '\nif (window.BOOKSTORE_CONFIG && window.BOOKSTORE_CONFIG.remote) {\n  window.BOOKSTORE_CONFIG.remote.endpoint = "/api/config";\n}\n';
+  const body = source + override;
+  res.writeHead(200, {
+    'Content-Type': MIME['.js'],
+    'Content-Length': Buffer.byteLength(body),
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store'
+  });
+  res.end(body);
 }
 
 function readBody(req) {
@@ -242,6 +261,26 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === 'GET' && (pathname === '/display' || pathname === '/display/' || pathname === '/display/index.html')) {
+      sendFile(res, path.join(DISPLAY_DIR, 'index.html'));
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/display/config.js') {
+      sendDisplayConfig(res);
+      return;
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/display/')) {
+      const target = safeJoin(DISPLAY_DIR, pathname.replace('/display', ''));
+      if (!target) {
+        sendText(res, 400, 'Bad path');
+        return;
+      }
+      sendFile(res, target);
+      return;
+    }
+
     if (req.method === 'GET' && (pathname === '/' || pathname === '/admin' || pathname === '/admin.html')) {
       sendFile(res, path.join(PUBLIC_DIR, 'admin.html'));
       return;
@@ -266,8 +305,10 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 server.listen(PORT, '0.0.0.0', () => {
   const addresses = localAddresses();
   console.log('未来书店本地管理服务已启动');
-  console.log('本机打开：http://127.0.0.1:' + PORT + '/admin');
+  console.log('管理页：http://127.0.0.1:' + PORT + '/admin');
+  console.log('网页展示页：http://127.0.0.1:' + PORT + '/display');
   addresses.forEach((address) => {
-    console.log('电视端可用：http://' + address + ':' + PORT + '/api/config');
+    console.log('局域网展示页：http://' + address + ':' + PORT + '/display');
+    console.log('电视端配置接口：http://' + address + ':' + PORT + '/api/config');
   });
 });

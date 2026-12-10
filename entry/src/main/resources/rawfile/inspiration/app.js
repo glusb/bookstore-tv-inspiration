@@ -9,6 +9,7 @@
   var showClock = config.showClock !== false;
   var remoteConfig = config.remote || {};
   var remoteLoaded = false;
+  var remoteInFlight = false;
 
   var defaultThemes = {
     dawn: { label: '晨光', accent: '#F7C987', glow: 'rgba(247, 201, 135, 0.32)', bgA: '#111827', bgB: '#3B2233' },
@@ -450,18 +451,31 @@
     updateBackgroundButton();
   }
 
-  function refreshRemoteConfig() {
-    if (!remoteConfig.enabled || !remoteConfig.endpoint) {
+  function buildEndpointList() {
+    if (Array.isArray(remoteConfig.endpoints) && remoteConfig.endpoints.length) {
+      return remoteConfig.endpoints
+        .filter(function (item) { return typeof item === 'string' && item.trim(); })
+        .map(function (item) { return item.trim(); });
+    }
+    return remoteConfig.endpoint ? [String(remoteConfig.endpoint)] : [];
+  }
+
+  function withCacheBuster(url) {
+    if (!/^https?:\/\//i.test(url)) {
+      return url;
+    }
+    var separator = url.indexOf('?') >= 0 ? '&' : '?';
+    return url + separator + '_ts=' + Date.now();
+  }
+
+  function fetchFromEndpoints(endpoints, index) {
+    if (index >= endpoints.length) {
+      window.BOOKSTORE_REMOTE_STATUS = 'error: all endpoints failed';
+      remoteInFlight = false;
       return;
     }
 
-    var endpoint = String(remoteConfig.endpoint);
-    if (!window.fetch) {
-      window.BOOKSTORE_REMOTE_STATUS = 'unsupported';
-      return;
-    }
-
-    window.fetch(endpoint, { cache: 'no-store' })
+    window.fetch(withCacheBuster(endpoints[index]), { cache: 'no-store' })
       .then(function (response) {
         if (!response.ok) {
           throw new Error('HTTP ' + response.status);
@@ -471,10 +485,29 @@
       .then(function (payload) {
         applyRemotePayload(payload);
         window.BOOKSTORE_REMOTE_STATUS = 'ok';
+        remoteInFlight = false;
       })
-      .catch(function (error) {
-        window.BOOKSTORE_REMOTE_STATUS = 'error: ' + (error && error.message ? error.message : 'unknown');
+      .catch(function () {
+        fetchFromEndpoints(endpoints, index + 1);
       });
+  }
+
+  function refreshRemoteConfig() {
+    if (!remoteConfig.enabled || remoteInFlight) {
+      return;
+    }
+
+    var endpoints = buildEndpointList();
+    if (!endpoints.length) {
+      return;
+    }
+    if (!window.fetch) {
+      window.BOOKSTORE_REMOTE_STATUS = 'unsupported';
+      return;
+    }
+
+    remoteInFlight = true;
+    fetchFromEndpoints(endpoints, 0);
   }
 
   function renderQuote() {

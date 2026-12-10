@@ -1,0 +1,31 @@
+plugins {
+    id 'com.android.application'
+}
+
+def versionProps = new Properties()
+def versionPropsFile = file('version.properties')
+if (versionPropsFile.exists()) {
+    versionPropsFile.withInputStream { stream -> versionProps.load(stream) }
+}
+def generatedVersionCode = (versionProps.getProperty('VERSION_CODE') ?: '1') as int
+def generatedVersionName = versionProps.getProperty('VERSION_NAME') ?: '1.0'
+
+android {
+    namespace 'com.bookstore.tvinspiration.usb'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.bookstore.tvinspiration.usb'
+        minSdk 21
+        targetSdk 30
+        versionCode generatedVersionCode
+        versionName generatedVersionName
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}

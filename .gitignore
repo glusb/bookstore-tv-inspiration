@@ -14,3 +14,10 @@ local.properties
 .DS_Store
 tools/local-admin/data/uploads/*
 !tools/local-admin/data/uploads/.gitkeep
+
+# 讀書短片中間產物（保留成品 MP4）
+reading-video/output/frames/
+reading-video/output/.parts/
+reading-video/output/_preview.html
+reading-video/output/player-preview.png
+reading-video/output/video-frame-check.png

@@ -1,0 +1,64 @@
+name: 生成读书短视频
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'reading-video/data/books.json'
+      - 'reading-video/scripts/**'
+      - 'reading-video/assets/**'
+      - '.github/workflows/build-reading-video.yml'
+  workflow_dispatch:
+    inputs:
+      note:
+        description: '本次生成的备注（可选）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装 ffmpeg 与中文字体
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+          python -m pip install --upgrade pip
+          python -m pip install Pillow
+          fc-list :lang=zh | head -3
+
+      - name: 生成分镜帧
+        run: python reading-video/scripts/make_frames.py
+
+      - name: 合成 MP4
+        run: bash reading-video/scripts/render_mp4.sh
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: reading-short-video
+          path: reading-video/output/*.mp4
+          if-no-files-found: error
+
+      - name: 发布为 Release 附件
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: video-${{ github.run_number }}
+          name: 读书短视频 ${{ github.run_number }}
+          body: |
+            由 `reading-video/data/books.json` 自动生成，可在未来书屋门店屏幕循环播放。
+            ${{ github.event.inputs.note }}
+          files: reading-video/output/*.mp4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

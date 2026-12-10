@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>书店每日励志</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <main class="stage">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">書</span>
+        <div>
+          <h1 id="storeName">未來書店</h1>
+          <p id="subtitle">每天一句，陪你翻开新的一页</p>
+        </div>
+      </div>
+      <div class="meta" id="meta">
+        <time class="clock" id="clock">--:--</time>
+        <span class="date" id="dateText">日期载入中</span>
+      </div>
+    </header>
+
+    <section class="quote-card" id="quoteCard" aria-live="polite">
+      <span class="quote-mark" aria-hidden="true">“</span>
+      <p class="quote-text" id="quoteText">今日文案载入中</p>
+      <p class="quote-source" id="quoteSource">— 书店编辑部</p>
+    </section>
+
+    <footer class="footer">
+      <span id="dayLabel">今日句子</span>
+      <div class="controls">
+        <button class="control-btn" id="musicToggle" type="button" tabindex="0">音乐：待启动</button>
+        <button class="control-btn" id="bgToggle" type="button" tabindex="0">背景：自动</button>
+      </div>
+      <span>愿每一页都有光</span>
+    </footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="quotes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

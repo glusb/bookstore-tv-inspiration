@@ -1,0 +1,38 @@
+{
+  "brand": {
+    "name": "未來書店",
+    "tagline": "每天一句，陪你翻开新的一页",
+    "episode": "第 01 輯 · 讀書短片",
+    "usage": "門店螢幕循環播放 / 社群短影片素材"
+  },
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "introSeconds": 3.5,
+    "cardSeconds": 6,
+    "outroSeconds": 4,
+    "loop": true,
+    "theme": "forest"
+  },
+  "themes": {
+    "dawn": { "label": "晨光", "accent": "#F7C987", "glow": "rgba(247,201,135,0.32)", "bgA": "#111827", "bgB": "#3B2233" },
+    "paper": { "label": "紙頁", "accent": "#F3E3C3", "glow": "rgba(243,227,195,0.26)", "bgA": "#16201C", "bgB": "#3A2B22" },
+    "river": { "label": "河流", "accent": "#8FD3C7", "glow": "rgba(143,211,199,0.28)", "bgA": "#0D1B26", "bgB": "#173A42" },
+    "forest": { "label": "森林", "accent": "#B7D99A", "glow": "rgba(183,217,154,0.26)", "bgA": "#101F17", "bgB": "#29412C" },
+    "ember": { "label": "爐火", "accent": "#F2A65A", "glow": "rgba(242,166,90,0.30)", "bgA": "#1E1210", "bgB": "#4A241C" },
+    "night": { "label": "夜色", "accent": "#C7B8FF", "glow": "rgba(199,184,255,0.28)", "bgA": "#0B1020", "bgB": "#24214A" }
+  },
+  "cards": [
+    { "section": "關於開始", "text": "今天讀到的每一頁，都會在某個明天替你說話。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "dawn" },
+    { "section": "關於慢讀", "text": "別急著翻到結局，先把這一頁讀透。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "paper" },
+    { "section": "關於自己", "text": "一本書最動人的地方，是它讓你重新認識自己。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "river" },
+    { "section": "關於節奏", "text": "慢一點沒關係，方向比速度更重要。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "forest" },
+    { "section": "關於記錄", "text": "把今天過成一行值得摘錄的句子。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "ember" },
+    { "section": "關於燈光", "text": "燈光落在書頁上，也落在願意開始的人身上。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "night" },
+    { "section": "關於重讀", "text": "每一次重讀，都是和過去的自己重新見面。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "dawn" },
+    { "section": "關於疑問", "text": "心裡有疑問的人，往往離答案更近。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "paper" },
+    { "section": "關於空白", "text": "留一頁空白給今天，讓驚喜自己走進來。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "river" },
+    { "section": "關於合上書", "text": "願你合上書時，心裡比翻開時更亮。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "forest" }
+  ]
+}

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>未來書店 · 讀書短片</title>
+<style>
+  :root {
+    --accent: #B7D99A;
+    --glow: rgba(183, 217, 154, 0.26);
+    --bgA: #101F17;
+    --bgB: #29412C;
+    --ink: #F6F1E6;
+    --muted: rgba(246, 241, 230, 0.58);
+    --serif: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0B1310; }
+  body { font-family: var(--serif); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--bgA) 0%, var(--bgB) 100%);
+    transition: background 1.6s ease;
+  }
+  .bg::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 70% 55% at 72% 18%, var(--glow) 0%, transparent 68%),
+      radial-gradient(ellipse 55% 45% at 18% 88%, rgba(255,255,255,0.045) 0%, transparent 70%),
+      linear-gradient(180deg, rgba(0,0,0,0.12) 0%, transparent 40%, rgba(0,0,0,0.42) 100%);
+    pointer-events: none;
+    transition: background 1.6s ease;
+  }
+  .orb {
+    position: absolute; width: 46vw; height: 46vw; border-radius: 50%;
+    left: 58%; top: -16vw;
+    background: radial-gradient(circle, var(--glow) 0%, transparent 65%);
+    filter: blur(28px); opacity: 0.85;
+    animation: drift 26s ease-in-out infinite alternate;
+  }
+  .grain {
+    position: absolute; inset: 0; opacity: 0.16; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+    mix-blend-mode: soft-light;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    100% { transform: translate(-9vw, 7vh) scale(1.16); }
+  }
+  .vignette { position: absolute; inset: 0; box-shadow: inset 0 0 22vw rgba(0,0,0,0.55); pointer-events: none; }
+
+  .frame {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    justify-content: center; padding: 6.5vh 9vw;
+    opacity: 0; transform: translateY(18px) scale(0.988);
+    transition: opacity 1.05s ease, transform 1.4s cubic-bezier(.2,.7,.2,1);
+    pointer-events: none;
+  }
+  .frame.show { opacity: 1; transform: translateY(0) scale(1); }
+  .frame.leaving { opacity: 0; transform: translateY(-14px) scale(1.012); transition: opacity .7s ease, transform .9s ease; }
+
+  .corner {
+    position: absolute; top: 5.2vh; left: 9vw; right: 9vw;
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-family: var(--sans); font-size: clamp(11px, 1.05vw, 19px);
+    letter-spacing: .34em; color: var(--muted);
+  }
+  .corner .brand { color: var(--ink); letter-spacing: .42em; font-weight: 600; }
+  .corner .ep { letter-spacing: .24em; }
+  .rule { position: absolute; bottom: 6.2vh; left: 9vw; width: 7vw; height: 1px; background: var(--accent); opacity: .75; }
+
+  .intro-title {
+    font-size: clamp(52px, 8.2vw, 150px); letter-spacing: .22em; line-height: 1.15;
+    text-shadow: 0 0 60px var(--glow);
+  }
+  .intro-sub { margin-top: 3.4vh; font-family: var(--sans); font-size: clamp(13px, 1.35vw, 25px); letter-spacing: .5em; color: var(--muted); }
+  .intro-mark { margin-top: 6vh; display: flex; align-items: center; gap: 1.4vw; font-family: var(--sans); font-size: clamp(11px, 1vw, 18px); letter-spacing: .32em; color: var(--accent); }
+  .intro-mark i { display:block; width: 5vw; height: 1px; background: var(--accent); opacity: .7; }
+
+  .section {
+    font-family: var(--sans); font-size: clamp(12px, 1.15vw, 21px);
+    letter-spacing: .62em; color: var(--accent); margin-bottom: 4.2vh;
+    opacity: 0; transform: translateY(12px);
+  }
+  .show .section { animation: rise .95s .18s cubic-bezier(.2,.7,.2,1) forwards; }
+  .quote {
+    max-width: 78vw; font-size: clamp(34px, 4.6vw, 88px);
+    line-height: 1.62; letter-spacing: .055em; font-weight: 500;
+    text-shadow: 0 2px 42px rgba(0,0,0,.5);
+    opacity: 0; transform: translateY(22px);
+  }
+  .show .quote { animation: rise 1.15s .42s cubic-bezier(.2,.7,.2,1) forwards; }
+  .meta { margin-top: 5vh; font-family: var(--sans); font-size: clamp(11px, 1.05vw, 19px); letter-spacing: .28em; color: var(--muted); opacity: 0; }
+  .show .meta { animation: rise 1s .95s ease forwards; }
+  .bookline { color: var(--ink); letter-spacing: .16em; margin-bottom: 1.4vh; }
+  @keyframes rise { to { opacity: 1; transform: translateY(0); } }
+
+  .outro-quote { font-size: clamp(30px, 3.8vw, 70px); letter-spacing: .14em; line-height: 1.6; }
+  .outro-brand { margin-top: 6vh; font-size: clamp(20px, 2.4vw, 44px); letter-spacing: .5em; color: var(--accent); }
+
+  #hud {
+    position: absolute; right: 2vw; bottom: 2.4vh; display: flex; gap: 1.2vw;
+    font-family: var(--sans); font-size: 11px; letter-spacing: .18em;
+    color: rgba(246,241,230,.34); opacity: 0; transition: opacity .4s;
+  }
+  #stage:hover #hud { opacity: 1; }
+  #hud b { font-weight: 500; color: rgba(246,241,230,.62); }
+  #paused {
+    position: absolute; inset: 0; display: none; place-items: center;
+    font-family: var(--sans); font-size: 14px; letter-spacing: .5em; color: var(--muted);
+    background: rgba(0,0,0,.28); backdrop-filter: blur(2px);
+  }
+  #paused.on { display: grid; }
+  #hint {
+    position: absolute; left: 9vw; bottom: 6.2vh; font-family: var(--sans);
+    font-size: clamp(10px, .85vw, 15px); letter-spacing: .22em; color: var(--muted);
+    opacity: 0; transition: opacity 1s;
+  }
+  #hint.on { opacity: .85; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg"></div><div class="orb"></div><div class="grain"></div><div class="vignette"></div>
+  <div class="corner"><span class="brand" id="brandTop">未來書店</span><span class="ep" id="epTop">第 01 輯 · 讀書短片</span></div>
+  <div id="frame" class="frame"></div>
+  <div class="rule"></div>
+  <div id="hint">點擊畫面開啟音樂 · 空格暫停 · ← → 切換 · F 全螢幕 · M 音樂</div>
+  <div id="hud"><span><b>SPACE</b> 暫停</span><span><b>← →</b> 分鏡</span><span><b>F</b> 全螢幕</span><span><b>M</b> 音樂</span></div>
+  <div id="paused">已暫停</div>
+</div>
+
+<script>
+"use strict";
+
+/* 內嵌兜底資料：直接以 file:// 開啟時也能播放；正式內容以 data/books.json 為準。 */
+const DEFAULT_DATA = {
+  brand: { name: "未來書店", tagline: "每天一句，陪你翻開新的一頁", episode: "第 01 輯 · 讀書短片" },
+  video: { introSeconds: 3.5, cardSeconds: 6, outroSeconds: 4, theme: "forest" },
+  themes: {
+    dawn:  { accent:"#F7C987", glow:"rgba(247,201,135,0.32)", bgA:"#111827", bgB:"#3B2233" },
+    paper: { accent:"#F3E3C3", glow:"rgba(243,227,195,0.26)", bgA:"#16201C", bgB:"#3A2B22" },
+    river: { accent:"#8FD3C7", glow:"rgba(143,211,199,0.28)", bgA:"#0D1B26", bgB:"#173A42" },
+    forest:{ accent:"#B7D99A", glow:"rgba(183,217,154,0.26)", bgA:"#101F17", bgB:"#29412C" },
+    ember: { accent:"#F2A65A", glow:"rgba(242,166,90,0.30)", bgA:"#1E1210", bgB:"#4A241C" },
+    night: { accent:"#C7B8FF", glow:"rgba(199,184,255,0.28)", bgA:"#0B1020", bgB:"#24214A" }
+  },
+  cards: [
+    { section:"關於開始",   text:"今天讀到的每一頁，都會在某個明天替你說話。", book:"", author:"", source:"未來書店 · 編輯部", theme:"dawn" },
+    { section:"關於慢讀",   text:"別急著翻到結局，先把這一頁讀透。",           book:"", author:"", source:"未來書店 · 編輯部", theme:"paper" },
+    { section:"關於自己",   text:"一本書最動人的地方，是它讓你重新認識自己。", book:"", author:"", source:"未來書店 · 編輯部", theme:"river" },
+    { section:"關於節奏",   text:"慢一點沒關係，方向比速度更重要。",           book:"", author:"", source:"未來書店 · 編輯部", theme:"forest" },
+    { section:"關於記錄",   text:"把今天過成一行值得摘錄的句子。",             book:"", author:"", source:"未來書店 · 編輯部", theme:"ember" },
+    { section:"關於燈光",   text:"燈光落在書頁上，也落在願意開始的人身上。",   book:"", author:"", source:"未來書店 · 編輯部", theme:"night" },
+    { section:"關於重讀",   text:"每一次重讀，都是和過去的自己重新見面。",     book:"", author:"", source:"未來書店 · 編輯部", theme:"dawn" },
+    { section:"關於疑問",   text:"心裡有疑問的人，往往離答案更近。",           book:"", author:"", source:"未來書店 · 編輯部", theme:"paper" },
+    { section:"關於空白",   text:"留一頁空白給今天，讓驚喜自己走進來。",       book:"", author:"", source:"未來書店 · 編輯部", theme:"river" },
+    { section:"關於合上書", text:"願你合上書時，心裡比翻開時更亮。",           book:"", author:"", source:"未來書店 · 編輯部", theme:"forest" }
+  ]
+};
+
+const qs = new URLSearchParams(location.search);
+const SPEED = Math.max(0.25, Math.min(4, parseFloat(qs.get("speed")) || 1));
+const START = Math.max(0, parseInt(qs.get("start") || "0", 10) || 0);
+const AUTO_MUTE = qs.get("mute") === "1";
+
+let DATA = DEFAULT_DATA;
+let stages = [], idx = 0, stageStart = 0, paused = false;
+const frameEl = document.getElementById("frame");
+const stageEl = document.getElementById("stage");
+const pausedEl = document.getElementById("paused");
+const hintEl = document.getElementById("hint");
+let hintShown = false;
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+function today() {
+  const d = new Date();
+  return d.getFullYear() + "." + String(d.getMonth()+1).padStart(2,"0") + "." + String(d.getDate()).padStart(2,"0");
+}
+function applyTheme(name) {
+  const t = (DATA.themes && DATA.themes[name]) || DATA.themes.forest;
+  const r = document.documentElement.style;
+  r.setProperty("--accent", t.accent);
+  r.setProperty("--glow", t.glow);
+  r.setProperty("--bgA", t.bgA);
+  r.setProperty("--bgB", t.bgB);
+}
+function buildStages() {
+  const v = DATA.video || {};
+  const intro = (v.introSeconds || 3.5) * 1000 / SPEED;
+  const card  = (v.cardSeconds  || 6)   * 1000 / SPEED;
+  const outro = (v.outroSeconds || 4)   * 1000 / SPEED;
+  stages = [{ type:"intro", ms:intro }];
+  DATA.cards.forEach(c => stages.push({ type:"card", ms:card, card:c }));
+  stages.push({ type:"outro", ms:outro });
+  idx = Math.min(START, stages.length - 1);
+}
+function render() {
+  const s = stages[idx];
+  applyTheme(s.card ? s.card.theme : (DATA.video && DATA.video.theme) || "forest");
+  frameEl.className = "frame leaving";
+  setTimeout(() => {
+    let html = "";
+    if (s.type === "intro") {
+      html =
+        '<div class="intro-title">' + esc(DATA.brand.name) + '</div>' +
+        '<div class="intro-sub">讀 書 短 片 &nbsp;·&nbsp; ' + esc(today()) + '</div>' +
+        '<div class="intro-mark"><i></i>' + esc(DATA.brand.episode) + '</div>';
+    } else if (s.type === "outro") {
+      html =
+        '<div class="outro-quote">' + esc(DATA.brand.tagline) + '</div>' +
+        '<div class="outro-brand">' + esc(DATA.brand.name) + '</div>';
+    } else {
+      const c = s.card;
+      const bookline = (c.book || c.author)
+        ? '<div class="bookline">《' + esc(c.book) + '》' + (c.author ? " &nbsp; " + esc(c.author) : "") + '</div>' : "";
+      html =
+        '<div class="section">' + esc(c.section) + '</div>' +
+        '<div class="quote">' + esc(c.text) + '</div>' +
+        '<div class="meta">' + bookline + esc(c.source || "") + '</div>';
+    }
+    frameEl.innerHTML = html;
+    frameEl.className = "frame";
+    void frameEl.offsetWidth;
+    frameEl.classList.add("show");
+  }, 380);
+  stageStart = performance.now();
+}
+function next(dir) {
+  idx = (idx + (dir || 1) + stages.length) % stages.length;
+  render();
+}
+function loop(now) {
+  if (!paused && now - stageStart >= stages[idx].ms) next(1);
+  requestAnimationFrame(loop);
+}
+function togglePause() {
+  paused = !paused;
+  pausedEl.classList.toggle("on", paused);
+  if (!paused) stageStart = performance.now() - 1;
+}
+function showHint() {
+  if (hintShown) return;
+  hintShown = true;
+  hintEl.classList.add("on");
+  setTimeout(() => hintEl.classList.remove("on"), 5200);
+}
+
+/* 生成式背景音樂：五聲音階撥弦 + 低頻鋪底，首次互動後啟動。 */
+let audio = null, musicOn = false, timer = null;
+function note(freq, dur, vol, type) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  const t = audio.currentTime;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.08);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(audio.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function startMusic() {
+  if (AUTO_MUTE || musicOn) return;
+  try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    musicOn = true;
+    const scale = [146.83, 164.81, 196.00, 220.00, 246.94, 293.66, 329.63, 392.00];
+    let n = 0;
+    const play = () => {
+      if (!musicOn || !audio) return;
+      const f = scale[n % scale.length];
+      note(f, 2.6, 0.045, "sine");
+      note(f * 2, 1.5, 0.014, "triangle");
+      if (n % 4 === 0) note(73.42, 3.4, 0.030, "sine");
+      n++;
+    };
+    play(); timer = setInterval(play, 1250);
+    showHint();
+  } catch (e) { musicOn = false; }
+}
+function stopMusic() {
+  musicOn = false;
+  if (timer) { clearInterval(timer); timer = null; }
+  if (audio) { try { audio.close(); } catch (e) {} audio = null; }
+}
+
+stageEl.addEventListener("click", startMusic);
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); togglePause(); }
+  else if (e.code === "ArrowRight") next(1);
+  else if (e.code === "ArrowLeft") next(-1);
+  else if (e.key === "f" || e.key === "F") {
+    if (!document.fullscreenElement) stageEl.requestFullscreen && stageEl.requestFullscreen();
+    else document.exitFullscreen && document.exitFullscreen();
+  }
+  else if (e.key === "m" || e.key === "M") { musicOn ? stopMusic() : (startMusic(), showHint()); }
+  else if (e.key === "1") { idx = 0; render(); }
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !paused) stageStart = performance.now() - 1;
+});
+
+async function boot() {
+  try {
+    const res = await fetch("../data/books.json", { cache: "no-store" });
+    if (res.ok) {
+      const d = await res.json();
+      if (d && d.brand && Array.isArray(d.cards) && d.cards.length) DATA = d;
+    }
+  } catch (e) { /* file:// 或離線時使用內嵌資料 */ }
+  document.getElementById("brandTop").textContent = DATA.brand.name;
+  document.getElementById("epTop").textContent = DATA.brand.episode;
+  document.title = DATA.brand.name + " · 讀書短片";
+  buildStages();
+  render();
+  requestAnimationFrame(loop);
+  setTimeout(showHint, 1200);
+}
+boot();
+</script>
+</body>
+</html>
