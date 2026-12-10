@@ -57,8 +57,11 @@ jobs:
           if-no-files-found: error
 
       - name: 发布为 Release 附件
+        # 仓库若未开放 Release 权限，此步会返回 404；产物已在上一步作为 artifact 上传，故不让它拖红整条流水线
+        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: video-${{ github.run_number }}
           name: 竖屏读书短视频 ${{ github.run_number }}
           body: |
