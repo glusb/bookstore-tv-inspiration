@@ -60,7 +60,7 @@ Windows Git Bash 若找不到 ffmpeg，可先设 `FFMPEG_BIN`，或直接用 `im
 
 ## 配音与出镜
 
-- 配音走 edge-tts 的 `zh-CN-XiaoxiaoNeural`，默认语速 `-2%`、音高 `-2Hz`，参数在 `voice` 段。换 `zh-CN-YunxiNeural` / `zh-CN-YunyangNeural` 可得男声，换 `zh-CN-XiaoyiNeural` 更年轻。
+- 配音走 edge-tts 的 `zh-CN-XiaoxiaoNeural`，默认语速 `+3%`、音高 `-2Hz`，参数在 `voice` 段。换 `zh-CN-YunxiNeural` / `zh-CN-YunyangNeural` 可得男声，换 `zh-CN-XiaoyiNeural` 更年轻。
 - 出镜素材走 `presenter.file`，默认 `assets/presenter.mp4`。整屏用在 `fullSegments`（当前只有 cta，即全片走右下圆角小窗、只在结尾整屏），位置尺寸在 `presenter.pip`。
 - 想换成自己实拍：拍一段竖屏素材覆盖 `assets/presenter.mp4`，重跑第 2、3 步即可，不需要改代码。详细流程见 `publish/口播脚本与实拍说明.md`。
 

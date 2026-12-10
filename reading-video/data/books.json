@@ -19,7 +19,7 @@
   },
   "voice": {
     "name": "zh-CN-XiaoxiaoNeural",
-    "rate": "-2%",
+    "rate": "+3%",
     "pitch": "-2Hz",
     "volume": "+0%",
     "bgmGain": 0.12
