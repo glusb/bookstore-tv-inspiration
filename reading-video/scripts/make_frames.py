@@ -103,20 +103,22 @@ PUNCT = "，。！？；：、）》」』”…"
 
 
 def wrap(d, s, f, sp, max_w):
-    lines, cur = [], ""
-    for c in s:
-        if text_w(d, cur + c, f, sp) > max_w and cur:
-            if c in PUNCT:
-                lines.append(cur + c)
-                cur = ""
-            else:
-                lines.append(cur)
-                cur = c
-        else:
-            cur += c
-    if cur:
-        lines.append(cur)
-    return lines
+    """均衡折行：先估行数再均分字符，避免末行只剩一两个孤字。"""
+    n = max(1, math.ceil(text_w(d, s, f, sp) / max_w))
+    if n <= 1:
+        return [s]
+    per = math.ceil(len(s) / n)
+    lines, i = [], 0
+    while i < len(s) and len(lines) < n - 1:
+        end = min(len(s), i + per)
+        while end < len(s) and s[end] in PUNCT:
+            end += 1
+        while end > i + 1 and text_w(d, s[i:end], f, sp) > max_w:
+            end -= 1
+        lines.append(s[i:end])
+        i = end
+    lines.append(s[i:])
+    return [l for l in lines if l]
 
 
 INK = (246, 241, 230, 255)
