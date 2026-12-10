@@ -21,3 +21,9 @@ reading-video/output/*/frames/
 reading-video/output/*/.parts/
 reading-video/output/*/check-frame.png
 reading-video/output/legacy/
+# 旁白音频与出镜素材中间产物（由脚本重新生成）
+reading-video/output/*/voice/seg_*.mp3
+reading-video/output/*/voice/narration.json
+reading-video/output/*/chk_*.png
+reading-video/output/_tts_test/
+reading-video/assets/presenter-src/

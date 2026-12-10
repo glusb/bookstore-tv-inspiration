@@ -7,6 +7,7 @@
       reading-video/output/<期号>/cover-douyin.png (1080x1920)
       reading-video/output/<期号>/cover-xiaohongshu.png (1080x1440)
 """
+import itertools
 import json
 import math
 import os
@@ -87,26 +88,47 @@ def text_w(d, s, f, sp):
     return sum(d.textlength(c, font=f) for c in s) + sp * max(0, len(s) - 1) if s else 0
 
 
-def draw_spaced(d, xy, s, f, fill, sp=0):
+def draw_spaced(d, xy, s, f, fill, sp=0, stroke=0, stroke_fill=None):
     x, y = xy
     for c in s:
-        d.text((x, y), c, font=f, fill=fill)
+        d.text((x, y), c, font=f, fill=fill,
+               stroke_width=stroke, stroke_fill=stroke_fill or (0, 0, 0, 0))
         x += d.textlength(c, font=f) + sp
     return x
 
 
-def draw_centered(d, cx, y, s, f, fill, sp=0):
-    draw_spaced(d, (cx - text_w(d, s, f, sp) / 2, y), s, f, fill, sp)
+def draw_centered(d, cx, y, s, f, fill, sp=0, stroke=0, stroke_fill=None):
+    draw_spaced(d, (cx - text_w(d, s, f, sp) / 2, y), s, f, fill, sp, stroke, stroke_fill)
 
 
 PUNCT = "，。！？；：、）》」』”…"
 
 
 def wrap(d, s, f, sp, max_w):
-    """均衡折行：先估行数再均分字符，避免末行只剩一两个孤字。"""
+    """均衡折行：优先在标点处收行，避免把词拆开；标点切不开时再按字符均分。"""
     n = max(1, math.ceil(text_w(d, s, f, sp) / max_w))
-    if n <= 1:
+    if n <= 1 or len(s) <= n:
         return [s]
+
+    if n >= 2:
+        cands = [i + 1 for i, c in enumerate(s[:-1]) if c in PUNCT]
+        if len(cands) >= n - 1:
+            best = None
+            for combo in itertools.combinations(cands, n - 1):
+                parts, prev = [], 0
+                for c in combo:
+                    parts.append(s[prev:c])
+                    prev = c
+                parts.append(s[prev:])
+                widths = [text_w(d, p, f, sp) for p in parts]
+                if min(widths) <= 0 or max(widths) > max_w * 1.02:
+                    continue
+                score = max(widths) + 0.35 * (max(widths) - min(widths))
+                if best is None or score < best[0]:
+                    best = (score, parts)
+            if best:
+                return best[1]
+
     per = math.ceil(len(s) / n)
     lines, i = [], 0
     while i < len(s) and len(lines) < n - 1:
@@ -219,6 +241,55 @@ def f_end(data, ep, theme, fpath, fbold, page):
     return Image.alpha_composite(img, layer).convert("RGB")
 
 
+def scrim(im, d, y0, y1, strength=215, power=1.25):
+    """在透明层上画自下而上的黑色渐变，保证压在人像上的文字可读。"""
+    for i in range(y1 - y0):
+        a = int(strength * ((i + 1) / (y1 - y0)) ** power)
+        d.rectangle([0, y0 + i, 1080, y0 + i + 1], fill=(7, 9, 8, a))
+
+
+def overlay_presenter(data, ep, theme, fpath, fbold, kind):
+    """真人出镜整屏段的透明文字层：钩子 / 落版。"""
+    im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    accent = (*hexrgb(theme["accent"]), 255)
+
+    d.text((1000 - text_w(d, data["account"]["name"], font(fbold, 32), 6), 196),
+           data["account"]["name"], font=font(fbold, 32), fill=(246, 241, 230, 190))
+
+    if kind == "hook":
+        scrim(im, d, 980, 1920, 250, 0.75)
+        f_big = font(fbold, 82)
+        lines = wrap(d, ep["hook"], f_big, 6, 900)
+        lh = 120
+        y = 1360 - len(lines) * lh / 2
+        for ln in lines:
+            draw_centered(d, 540, y, ln, f_big, INK, 6, 3, (0, 0, 0, 130))
+            y += lh
+        d.line([(470, y + 40), (610, y + 40)], fill=accent, width=3)
+        draw_centered(d, 540, y + 78, "先别划走，这句话想说给你听",
+                      font(fpath, 28), INK, 8, 2, (0, 0, 0, 120))
+    else:
+        scrim(im, d, 900, 1920, 255, 0.65)
+        draw_centered(d, 540, 1140, data["account"]["name"], font(fbold, 76), INK, 18, 3, (0, 0, 0, 120))
+        draw_centered(d, 540, 1262, data["account"]["slogan"], font(fpath, 36), INK, 10, 2, (0, 0, 0, 140))
+        d.line([(440, 1342), (640, 1342)], fill=(*hexrgb(theme["accent"]), 200), width=2)
+        f_cta = font(fpath, 34)
+        lines = wrap(d, ep["cta"], f_cta, 4, 860)
+        y = 1382
+        for ln in lines:
+            draw_centered(d, 540, y, ln, f_cta, INK, 4, 2, (0, 0, 0, 140))
+            y += 58
+    return im
+
+
+def pip_mask(w, h, r):
+    """小窗圆角遮罩（白填充 = 不透明），供 ffmpeg alphamerge 使用。"""
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 1, h - 1], radius=r, fill=255)
+    return m
+
+
 def make_cover(data, ep, theme, fpath, fbold, w, h, kind):
     img = make_background(theme, w, h)
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
@@ -268,10 +339,28 @@ def main():
         frames.append((f_quote(data, ep, theme, fpath, fbold, page), v["quoteSeconds"]))
         frames.append((f_end(data, ep, theme, fpath, fbold, page), v["endSeconds"]))
 
+        # 有旁白时，镜头时长跟随配音（保证画面与声音同步）
+        durs = [d for _, d in frames]
+        narr_file = ep_dir / "voice" / "narration.json"
+        if narr_file.exists():
+            segs = json.loads(narr_file.read_text(encoding="utf-8"))["segments"]
+            if len(segs) == len(durs):
+                durs = [s["seconds"] for s in segs]
+            else:
+                print("  ! %s 旁白 %d 段与分镜 %d 段不一致，沿用默认时长" % (ep["id"], len(segs), len(durs)))
+
         for i, (im, _) in enumerate(frames):
             im.save(frames_dir / ("frame_%03d.png" % i), "PNG", optimize=True)
         (frames_dir / "durations.json").write_text(
-            json.dumps([d for _, d in frames], ensure_ascii=False), encoding="utf-8")
+            json.dumps(durs, ensure_ascii=False), encoding="utf-8")
+
+        # 真人出镜用：整屏文字层 + 圆角小窗遮罩
+        overlay_presenter(data, ep, theme, fpath, fbold, "hook").save(
+            frames_dir / "overlay_hook.png", "PNG", optimize=True)
+        overlay_presenter(data, ep, theme, fpath, fbold, "end").save(
+            frames_dir / "overlay_end.png", "PNG", optimize=True)
+        pip = data["presenter"]["pip"]
+        pip_mask(pip["w"], pip["h"], pip["radius"]).save(frames_dir / "pip_mask.png", "PNG")
 
         cd = data["cover"]["douyin"]
         cx = data["cover"]["xiaohongshu"]
@@ -280,7 +369,7 @@ def main():
         make_cover(data, ep, theme, fpath, fbold, cx["width"], cx["height"], "xhs").save(
             ep_dir / "cover-xiaohongshu.png", "PNG", optimize=True)
 
-        print("%s 《%s》: %d 帧, %.1f 秒, 封面 2 张" % (ep["id"], ep["book"], len(frames), sum(d for _, d in frames)))
+        print("%s 《%s》: %d 帧, %.1f 秒, 封面 2 张" % (ep["id"], ep["book"], len(frames), sum(durs)))
     print("字体:", fpath, "| 共", total_eps, "期")
 
 

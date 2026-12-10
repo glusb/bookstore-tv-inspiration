@@ -17,15 +17,67 @@
     "quoteSeconds": 5,
     "endSeconds": 4
   },
+  "voice": {
+    "name": "zh-CN-XiaoxiaoNeural",
+    "rate": "-8%",
+    "pitch": "-2Hz",
+    "volume": "+0%",
+    "bgmGain": 0.12
+  },
+  "presenter": {
+    "file": "assets/presenter.mp4",
+    "note": "真人出镜素材。默认是 AI 生成的口播占位片，替换成自己实拍的竖屏素材即可重出。",
+    "fullSegments": [
+      "hook",
+      "cta"
+    ],
+    "pip": {
+      "w": 300,
+      "h": 375,
+      "x": 726,
+      "y": 1150,
+      "radius": 26
+    }
+  },
   "cover": {
-    "douyin": { "width": 1080, "height": 1920 },
-    "xiaohongshu": { "width": 1080, "height": 1440 }
+    "douyin": {
+      "width": 1080,
+      "height": 1920
+    },
+    "xiaohongshu": {
+      "width": 1080,
+      "height": 1440
+    }
   },
   "themes": {
-    "paper": { "label": "纸页", "accent": "#E8C99B", "glow": "rgba(232,201,155,0.28)", "bgA": "#171B19", "bgB": "#3B3127" },
-    "forest": { "label": "森林", "accent": "#B7D99A", "glow": "rgba(183,217,154,0.26)", "bgA": "#101F17", "bgB": "#2A3E2B" },
-    "night": { "label": "夜色", "accent": "#C7B8FF", "glow": "rgba(199,184,255,0.26)", "bgA": "#0B1020", "bgB": "#2A2340" },
-    "river": { "label": "河流", "accent": "#8FD3C7", "glow": "rgba(143,211,199,0.26)", "bgA": "#0D1B26", "bgB": "#1C3A42" }
+    "paper": {
+      "label": "纸页",
+      "accent": "#E8C99B",
+      "glow": "rgba(232,201,155,0.28)",
+      "bgA": "#171B19",
+      "bgB": "#3B3127"
+    },
+    "forest": {
+      "label": "森林",
+      "accent": "#B7D99A",
+      "glow": "rgba(183,217,154,0.26)",
+      "bgA": "#101F17",
+      "bgB": "#2A3E2B"
+    },
+    "night": {
+      "label": "夜色",
+      "accent": "#C7B8FF",
+      "glow": "rgba(199,184,255,0.26)",
+      "bgA": "#0B1020",
+      "bgB": "#2A2340"
+    },
+    "river": {
+      "label": "河流",
+      "accent": "#8FD3C7",
+      "glow": "rgba(143,211,199,0.26)",
+      "bgA": "#0D1B26",
+      "bgB": "#1C3A42"
+    }
   },
   "episodes": [
     {
@@ -71,7 +123,8 @@
       ],
       "quote": "肯为一个人慢下来，就是最朴素的偏爱。",
       "cta": "想起谁了？把这条转给 TA。",
-      "theme": "night"
+      "theme": "night",
+      "ctaSpeak": "想起谁了？把这条转给他。"
     }
   ]
 }
