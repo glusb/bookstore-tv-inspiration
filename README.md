@@ -75,7 +75,7 @@
 2. 先在管理页 `http://127.0.0.1:8787/admin` 更新句子、背景和音乐并保存。
 3. 用 Android Studio 选择 `File > Open` 打开 `android-usb` 目录，等待 Gradle 同步完成。本工程使用 AGP 8.5.2，需要 Gradle 8.7 或更高版本；IDE 会自动使用匹配版本。
 4. 选择 `Build > Build Bundle(s) / APK(s) > Build APK(s)` 构建。这是推荐路径，不要求系统 PATH 里存在 `gradle` 命令。
-5. 也可以运行 `android-usb/build-apk.bat`。这是一个纯 ASCII 启动器，实际逻辑在 `android-usb/build-apk.js`，这样中文提示不会受 Windows 批处理代码页影响。脚本会先调用 `prepare-assets.js` 把管理页内容写入 `assets/www`，再自动定位 JDK 与 Android SDK、生成 `local.properties`，最后构建并把产物复制到 `dist/bookstore-tv-usb.apk`。若本机既没有 Gradle Wrapper 也没有 `gradle` 命令，脚本会提示改用 Android Studio 构建。
+5. 也可以运行 `android-usb/build-apk.bat`。这是一个纯 ASCII 启动器，实际逻辑在 `android-usb/build-apk.js`，这样中文提示不会受 Windows 批处理代码页影响。脚本会先调用 `prepare-assets.js` 把管理页内容写入 `assets/www`，再自动定位 JDK 与 Android SDK、生成 `local.properties`，最后构建并把产物复制到 `dist/bookstore-tv-usb.apk`。脚本默认在 `D:\bookstore-apk-tools` 下寻找 `jdk17`、`gradle-8.7` 和 `android-sdk`，可用环境变量 `BOOKSTORE_TOOLS_DIR` 覆盖该目录。本机另部署这套工具链，是因为 Android Studio 自带 JBR 为 OpenJDK 25，与 AGP 8.5.2 所需的 JDK 17 不匹配。本机构建已完成，成品为 `dist/bookstore-tv-usb.apk`（4,961,280 字节，包名 `com.bookstore.tvinspiration.usb`，versionCode 1，含 INTERNET 权限，v1+v2 debug 签名）。
 6. 构建完成后找到 APK：IDE 构建产物在 `android-usb/app/build/outputs/apk/debug/app-debug.apk`；用 `build-apk.bat` 构建时脚本会自动复制为 `dist/bookstore-tv-usb.apk`。把 APK 复制到 U 盘根目录。华为官方建议把 APK 放在 U 盘根目录，不要放在中文目录里。（华为消费者业务官网，“华为智慧屏第三方应用安装失败”）
 7. 在电视上进入 `全部应用 > 媒体中心 > U盘 > 文件`，选择 APK 并安装。
 8. 以后更新励志句和主题色时，不需要重新生成 APK，直接修改线上内容文件即可，详见下一节。只有更换背景图或音乐文件、或升级 APK 本身时，才需要重新构建并用 U 盘覆盖安装。

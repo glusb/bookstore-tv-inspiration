@@ -27,3 +27,9 @@ reading-video/output/*/voice/narration.json
 reading-video/output/*/chk_*.png
 reading-video/output/_tts_test/
 reading-video/assets/presenter-src/
+
+# Android TV U 盘工程：本地构建产物与自动生成的素材
+.gradle/
+dist/
+hvigor/
+android-usb/app/src/main/assets/www/
