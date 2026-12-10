@@ -24,9 +24,9 @@
 | `output/EP01` ～ `EP03` | 每期成品：MP4、两张封面、分镜帧、旁白音频 |
 | `.github/workflows/build-reading-video.yml` | 推送内容后由 GitHub Actions 自动配音、出片并发布 Release |
 
-## 每期结构（约 38～41 秒，跟着旁白走）
+## 每期结构（约 37～39 秒，跟着旁白走）
 
-真人整屏钩子（约 4 秒）→ 书目卡片（约 4 秒）→ 4 句正文各 5～8 秒 → 金句卡片（约 5 秒）→ 真人整屏落版（约 5 秒）。正文与金句段右下角带真人圆角小窗。镜头时长不写死，由配音实际长度决定，声音和画面天然对齐。关键信息放在画面中部，上下各留 150px 安全区。
+钩子卡片（约 3.9 秒）→ 书目卡片（约 3.6 秒）→ 4 句正文各 4.5～7.5 秒 → 金句卡片（约 4.6 秒）→ 真人整屏落版（约 5 秒）。前 7 段右下角是真人圆角小窗，只有结尾落版整屏。镜头时长不写死，由配音实际长度决定，声音和画面天然对齐。关键信息放在画面中部，上下各留 150px 安全区。
 
 ## 本机生成
 
@@ -60,8 +60,8 @@ Windows Git Bash 若找不到 ffmpeg，可先设 `FFMPEG_BIN`，或直接用 `im
 
 ## 配音与出镜
 
-- 配音走 edge-tts 的 `zh-CN-XiaoxiaoNeural`，默认语速 `-8%`、音高 `-2Hz`，参数在 `voice` 段。换 `zh-CN-YunxiNeural` / `zh-CN-YunyangNeural` 可得男声，换 `zh-CN-XiaoyiNeural` 更年轻。
-- 出镜素材走 `presenter.file`，默认 `assets/presenter.mp4`。整屏用在 `fullSegments`（默认 hook 与 cta），其余段落作为右下圆角小窗，位置尺寸在 `presenter.pip`。
+- 配音走 edge-tts 的 `zh-CN-XiaoxiaoNeural`，默认语速 `-2%`、音高 `-2Hz`，参数在 `voice` 段。换 `zh-CN-YunxiNeural` / `zh-CN-YunyangNeural` 可得男声，换 `zh-CN-XiaoyiNeural` 更年轻。
+- 出镜素材走 `presenter.file`，默认 `assets/presenter.mp4`。整屏用在 `fullSegments`（当前只有 cta，即全片走右下圆角小窗、只在结尾整屏），位置尺寸在 `presenter.pip`。
 - 想换成自己实拍：拍一段竖屏素材覆盖 `assets/presenter.mp4`，重跑第 2、3 步即可，不需要改代码。详细流程见 `publish/口播脚本与实拍说明.md`。
 
 ## 用 GitHub 批量出片

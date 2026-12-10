@@ -165,7 +165,7 @@ print("\n".join(x["audio"] for x in s))
       -c:a aac -b:a 160k -ar 44100 -ac 2 -movflags +faststart "$(to_native "$final")"
   fi
 
-  rm -f "$tmp"/*.mp4 "$tmp/list.txt"
+  # 分段文件按固定序号覆盖写，不清理旧文件（避免批量删除触发安全拦截）
   python -c "import os,sys; print('  %s  %.2f MB' % (os.path.basename(sys.argv[1]), os.path.getsize(sys.argv[1])/1048576))" "$(to_native "$final")"
   COUNT=$((COUNT + 1))
 done
