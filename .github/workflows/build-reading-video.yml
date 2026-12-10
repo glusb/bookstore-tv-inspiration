@@ -1,4 +1,4 @@
-name: 生成读书短视频
+name: 生成抖音/小红书竖屏读书短视频
 
 on:
   push:
@@ -38,27 +38,32 @@ jobs:
           python -m pip install Pillow
           fc-list :lang=zh | head -3
 
-      - name: 生成分镜帧
+      - name: 生成竖屏分镜帧与双平台封面
         run: python reading-video/scripts/make_frames.py
 
-      - name: 合成 MP4
+      - name: 批量合成 1080x1920 MP4
         run: bash reading-video/scripts/render_mp4.sh
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
-          name: reading-short-video
-          path: reading-video/output/*.mp4
+          name: social-reading-videos
+          path: |
+            reading-video/output/EP*/*.mp4
+            reading-video/output/EP*/cover-*.png
           if-no-files-found: error
 
       - name: 发布为 Release 附件
         uses: softprops/action-gh-release@v2
         with:
           tag_name: video-${{ github.run_number }}
-          name: 读书短视频 ${{ github.run_number }}
+          name: 竖屏读书短视频 ${{ github.run_number }}
           body: |
-            由 `reading-video/data/books.json` 自动生成，可在未来书屋门店屏幕循环播放。
+            由 `reading-video/data/books.json` 自动生成，供「未来书屋」在抖音 / 小红书发布。
+            每期含 1080x1920 MP4、抖音封面与小红书封面。
             ${{ github.event.inputs.note }}
-          files: reading-video/output/*.mp4
+          files: |
+            reading-video/output/EP*/*.mp4
+            reading-video/output/EP*/cover-*.png
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

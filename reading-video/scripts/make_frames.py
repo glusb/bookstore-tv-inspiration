@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""為「未來書店 · 讀書短片」產生 1920x1080 靜態分鏡幀。
+"""為「未来书屋」抖音 / 小红书读书短视频產生 1080x1920 竖屏分镜帧与双平台封面。
 
 內容來源：reading-video/data/books.json
-輸出：reading-video/output/frames/frame_000.png ...
+輸出：reading-video/output/<期号>/frames/frame_000.png ...
+      reading-video/output/<期号>/cover-douyin.png (1080x1920)
+      reading-video/output/<期号>/cover-xiaohongshu.png (1080x1440)
 """
 import json
 import math
@@ -12,13 +14,13 @@ import sys
 from pathlib import Path
 
 try:
-    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    from PIL import Image, ImageDraw, ImageFont
 except ImportError:
     sys.exit("需要 Pillow：python -m pip install Pillow")
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_FILE = ROOT / "data" / "books.json"
-OUT_DIR = ROOT / "output" / "frames"
+OUT = ROOT / "output"
 
 FONT_CANDIDATES = [
     "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc",
@@ -27,17 +29,22 @@ FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
     "C:/Windows/Fonts/simsun.ttc",
     "C:/Windows/Fonts/msyh.ttc",
-    "C:/Windows/Fonts/msyhbd.ttc",
     "C:/Windows/Fonts/simhei.ttf",
     "/System/Library/Fonts/PingFang.ttc",
 ]
+BOLD_CANDIDATES = [
+    "C:/Windows/Fonts/msyhbd.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "C:/Windows/Fonts/simhei.ttf",
+]
 
 
-def pick_font():
-    for p in FONT_CANDIDATES:
+def pick_font(bold=False):
+    pool = BOLD_CANDIDATES if bold else FONT_CANDIDATES
+    for p in pool:
         if os.path.exists(p):
             return p
-    sys.exit("找不到中文字體，請在 FONT_CANDIDATES 中加入本機字體路徑")
+    return pick_font(False) if bold else sys.exit("找不到中文字体，请检查系统字体")
 
 
 def hexrgb(s):
@@ -46,17 +53,13 @@ def hexrgb(s):
 
 
 def rgba(s):
-    s = s.strip()
-    if s.startswith("rgba"):
-        inner = s[s.find("(") + 1:s.find(")")]
-        parts = [x.strip() for x in inner.split(",")]
-        return (int(parts[0]), int(parts[1]), int(parts[2]), float(parts[3]))
-    return (*hexrgb(s), 1.0)
+    inner = s[s.find("(") + 1:s.find(")")]
+    p = [x.strip() for x in inner.split(",")]
+    return (int(p[0]), int(p[1]), int(p[2]), float(p[3]))
 
 
-def make_background(theme, w=1920, h=1080):
-    """低解析度逐像素生成漸層與光暈，再放大，兼顧速度與平滑度。"""
-    sw, sh = 240, 135
+def make_background(theme, w, h):
+    sw, sh = 135, 240
     a, b = hexrgb(theme["bgA"]), hexrgb(theme["bgB"])
     glow = rgba(theme["glow"])
     small = Image.new("RGB", (sw, sh))
@@ -65,171 +68,218 @@ def make_background(theme, w=1920, h=1080):
         v = y / max(1, sh - 1)
         for x in range(sw):
             u = x / max(1, sw - 1)
-            t = min(1.0, 0.35 * u + 0.65 * v)
+            t = min(1.0, 0.25 * u + 0.75 * v)
             base = [a[i] + (b[i] - a[i]) * t for i in range(3)]
-            dx, dy = (u - 0.72) / 0.62, (v - 0.18) / 0.52
-            g = math.exp(-(dx * dx + dy * dy) * 2.1) * glow[3]
-            base = [base[i] + (glow[i] - base[i]) * g * 0.85 for i in range(3)]
-            vig = 1.0 - 0.42 * max(0.0, (abs(u - 0.5) - 0.22)) ** 1.2
-            base = [c * vig for c in base]
-            px[x, y] = tuple(max(0, min(255, int(c))) for c in base)
-    img = small.resize((w, h), Image.Resampling.LANCZOS if hasattr(Image, "Resampling") else Image.LANCZOS)
-    return img.convert("RGBA")
+            dx, dy = (u - 0.68) / 0.72, (v - 0.30) / 0.62
+            g = math.exp(-(dx * dx + dy * dy) * 2.0) * glow[3]
+            base = [base[i] + (glow[i] - base[i]) * g * 0.9 for i in range(3)]
+            vig = 1.0 - 0.38 * max(0.0, (abs(u - 0.5) - 0.20)) ** 1.2
+            px[x, y] = tuple(max(0, min(255, int(c * vig))) for c in base)
+    resample = Image.Resampling.LANCZOS if hasattr(Image, "Resampling") else Image.LANCZOS
+    return small.resize((w, h), resample).convert("RGBA")
 
 
 def font(path, size):
     return ImageFont.truetype(path, size, index=0)
 
 
-def text_w(draw, s, fnt, spacing):
-    if not s:
-        return 0
-    widths = [draw.textlength(ch, font=fnt) for ch in s]
-    return sum(widths) + spacing * (len(s) - 1)
+def text_w(d, s, f, sp):
+    return sum(d.textlength(c, font=f) for c in s) + sp * max(0, len(s) - 1) if s else 0
 
 
-def draw_spaced(draw, xy, s, fnt, fill, spacing=0):
+def draw_spaced(d, xy, s, f, fill, sp=0):
     x, y = xy
-    for ch in s:
-        draw.text((x, y), ch, font=fnt, fill=fill)
-        x += draw.textlength(ch, font=fnt) + spacing
+    for c in s:
+        d.text((x, y), c, font=f, fill=fill)
+        x += d.textlength(c, font=f) + sp
     return x
 
 
-def draw_spaced_centered(draw, cx, y, s, fnt, fill, spacing=0):
-    w = text_w(draw, s, fnt, spacing)
-    draw_spaced(draw, (cx - w / 2, y), s, fnt, fill, spacing)
+def draw_centered(d, cx, y, s, f, fill, sp=0):
+    draw_spaced(d, (cx - text_w(d, s, f, sp) / 2, y), s, f, fill, sp)
 
 
-def wrap(draw, s, fnt, spacing, max_w):
+PUNCT = "，。！？；：、）》」』”…"
+
+
+def wrap(d, s, f, sp, max_w):
     lines, cur = [], ""
-    for ch in s:
-        trial = cur + ch
-        if text_w(draw, trial, fnt, spacing) > max_w and cur:
-            lines.append(cur)
-            cur = ch
+    for c in s:
+        if text_w(d, cur + c, f, sp) > max_w and cur:
+            if c in PUNCT:
+                lines.append(cur + c)
+                cur = ""
+            else:
+                lines.append(cur)
+                cur = c
         else:
-            cur = trial
+            cur += c
     if cur:
         lines.append(cur)
     return lines
 
 
-def new_frame(theme):
-    img = make_background(theme)
+INK = (246, 241, 230, 255)
+MUTED = (246, 241, 230, 150)
+FAINT = (246, 241, 230, 95)
+
+
+def frame_base(data, ep, theme, fpath, fbold, page=""):
+    img = make_background(theme, 1080, 1920)
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    return img, layer
-
-
-def add_common(layer, data, theme, fpath, page=None):
     d = ImageDraw.Draw(layer)
-    ink = (246, 241, 230, 255)
-    muted = (246, 241, 230, 150)
     accent = (*hexrgb(theme["accent"]), 255)
-    f_small = font(fpath, 26)
-    d.text((172, 92), data["brand"]["name"], font=f_small, fill=ink)
-    ep = data["brand"].get("episode", "")
-    w = text_w(d, ep, f_small, 8)
-    d.text((1920 - 172 - w, 92), ep, font=f_small, fill=muted)
-    d.line([(172, 1000), (172 + 132, 1000)], fill=accent, width=2)
+    acc_soft = (*hexrgb(theme["accent"]), 170)
+
+    f_sm = font(fpath, 30)
+    d.text((80, 205), data["account"]["name"], font=font(fbold, 34), fill=INK)
     if page:
-        f_pg = font(fpath, 22)
-        pw = text_w(d, page, f_pg, 6)
-        d.text((1920 - 172 - pw, 986), page, font=f_pg, fill=muted)
+        pw = text_w(d, page, f_sm, 6)
+        d.text((1000 - pw, 208), page, font=f_sm, fill=MUTED)
+    d.line([(80, 272), (1000, 272)], fill=FAINT, width=1)
+
+    d.line([(80, 1600), (212, 1600)], fill=acc_soft, width=3)
+    f_note = font(fpath, 26)
+    d.text((80, 1650), "《" + ep["book"] + "》  " + ep["bookNote"], font=f_note, fill=MUTED)
+    d.text((80, 1700), data["account"]["note"], font=font(fpath, 22), fill=FAINT)
+    return img, layer, d, accent
 
 
-def render_intro(data, theme, fpath):
-    img, layer = new_frame(theme)
-    d = ImageDraw.Draw(layer)
-    ink = (246, 241, 230, 255)
-    accent = (*hexrgb(theme["accent"]), 255)
-    f_big = font(fpath, 150)
+def f_hook(data, ep, theme, fpath, fbold, page):
+    img, layer, d, accent = frame_base(data, ep, theme, fpath, fbold, page)
+    f_big = font(fbold, 84)
+    lines = wrap(d, ep["hook"], f_big, 6, 900)
+    lh = 140
+    y = 820 - len(lines) * lh / 2
+    for ln in lines:
+        draw_centered(d, 540, y, ln, f_big, INK, 6)
+        y += lh
+    d.line([(470, y + 60), (610, y + 60)], fill=accent, width=3)
+    f_tip = font(fpath, 28)
+    draw_centered(d, 540, y + 100, "先别划走，这句话想说给你听", f_tip, MUTED, 8)
+    return Image.alpha_composite(img, layer).convert("RGB")
+
+
+def f_book(data, ep, theme, fpath, fbold, page):
+    img, layer, d, accent = frame_base(data, ep, theme, fpath, fbold, page)
+    f_lab = font(fpath, 32)
+    draw_centered(d, 540, 720, ep["bookNote"], f_lab, accent, 12)
+    f_big = font(fbold, 96)
+    draw_centered(d, 540, 820, "《" + ep["book"] + "》", f_big, INK, 10)
+    d.line([(390, 1000), (690, 1000)], fill=accent, width=2)
     f_sub = font(fpath, 34)
-    f_mark = font(fpath, 26)
-    name = data["brand"]["name"]
-    draw_spaced_centered(d, 960, 400, name, f_big, ink, 28)
-    from datetime import date
-    t = date.today().strftime("%Y.%m.%d")
-    draw_spaced_centered(d, 960, 610, "讀 書 短 片   ·   " + t, f_sub, (246, 241, 230, 170), 14)
-    mark = data["brand"].get("episode", "")
-    draw_spaced_centered(d, 960, 720, mark, f_mark, accent, 10)
+    draw_centered(d, 540, 1060, "读到这一页，我停了很久", f_sub, MUTED, 8)
     return Image.alpha_composite(img, layer).convert("RGB")
 
 
-def render_card(data, theme, card, fpath, i, total):
-    img, layer = new_frame(theme)
-    d = ImageDraw.Draw(layer)
-    ink = (246, 241, 230, 255)
-    muted = (246, 241, 230, 155)
-    accent = (*hexrgb(theme["accent"]), 255)
-    f_sec = font(fpath, 30)
-    f_quote = font(fpath, 78)
-    f_meta = font(fpath, 24)
-
-    draw_spaced(d, (172, 330), card.get("section", ""), f_sec, accent, 16)
-
-    lines = wrap(d, card["text"], f_quote, 6, 1576)
-    lh = 132
-    block_h = len(lines) * lh
-    y0 = 500 - block_h / 2 + 60
-    for k, line in enumerate(lines):
-        draw_spaced(d, (172, y0 + k * lh), line, f_quote, ink, 6)
-
-    meta_y = y0 + block_h + 76
-    if card.get("book") or card.get("author"):
-        b = "《" + card.get("book", "") + "》"
-        if card.get("author"):
-            b += "   " + card["author"]
-        d.text((172, meta_y), b, font=f_meta, fill=ink)
-        meta_y += 46
-    d.text((172, meta_y), card.get("source", ""), font=f_meta, fill=muted)
-
-    add_common(layer, data, theme, fpath, "%02d / %02d" % (i + 1, total))
+def f_line(data, ep, theme, fpath, fbold, page, idx, total, text):
+    img, layer, d, accent = frame_base(data, ep, theme, fpath, fbold, page)
+    f_idx = font(fpath, 30)
+    draw_spaced(d, (80, 640), "%02d / %02d" % (idx + 1, total), f_idx, accent, 8)
+    f_big = font(fpath, 64)
+    lines = wrap(d, text, f_big, 4, 900)
+    lh = 108
+    y = 950 - len(lines) * lh / 2
+    for ln in lines:
+        draw_spaced(d, (90, y), ln, f_big, INK, 4)
+        y += lh
     return Image.alpha_composite(img, layer).convert("RGB")
 
 
-def render_outro(data, theme, fpath):
-    img, layer = new_frame(theme)
+def f_quote(data, ep, theme, fpath, fbold, page):
+    img, layer, d, accent = frame_base(data, ep, theme, fpath, fbold, page)
+    f_mark = font(fbold, 150)
+    d.text((80, 660), "“", font=f_mark, fill=(*hexrgb(theme["accent"]), 110))
+    f_big = font(fbold, 72)
+    lines = wrap(d, ep["quote"], f_big, 6, 880)
+    lh = 116
+    y = 900 - len(lines) * lh / 2
+    for ln in lines:
+        draw_centered(d, 540, y, ln, f_big, accent, 6)
+        y += lh
+    d.line([(450, y + 70), (630, y + 70)], fill=(*hexrgb(theme["accent"]), 170), width=2)
+    return Image.alpha_composite(img, layer).convert("RGB")
+
+
+def f_end(data, ep, theme, fpath, fbold, page):
+    img, layer, d, accent = frame_base(data, ep, theme, fpath, fbold, page)
+    f_name = font(fbold, 82)
+    draw_centered(d, 540, 760, data["account"]["name"], f_name, INK, 20)
+    f_slogan = font(fpath, 38)
+    draw_centered(d, 540, 900, data["account"]["slogan"], f_slogan, accent, 10)
+    d.line([(420, 1010), (660, 1010)], fill=(*hexrgb(theme["accent"]), 170), width=2)
+    f_cta = font(fpath, 36)
+    lines = wrap(d, ep["cta"], f_cta, 4, 880)
+    y = 1100
+    for ln in lines:
+        draw_centered(d, 540, y, ln, f_cta, INK, 4)
+        y += 62
+    return Image.alpha_composite(img, layer).convert("RGB")
+
+
+def make_cover(data, ep, theme, fpath, fbold, w, h, kind):
+    img = make_background(theme, w, h)
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    ink = (246, 241, 230, 255)
     accent = (*hexrgb(theme["accent"]), 255)
-    f_q = font(fpath, 64)
-    f_b = font(fpath, 44)
-    lines = wrap(d, data["brand"]["tagline"], f_q, 10, 1576)
-    y = 420
-    for line in lines:
-        draw_spaced(d, (172, y), line, f_q, ink, 10)
-        y += 108
-    draw_spaced_centered(d, 960, 700, data["brand"]["name"], f_b, accent, 22)
-    add_common(layer, data, theme, fpath)
+    cx = w / 2
+    f_acc = font(fbold, 30)
+    draw_centered(d, cx, h * 0.13, data["account"]["name"], f_acc, INK, 12)
+
+    f_hook = font(fbold, 78 if kind == "douyin" else 72)
+    maxw = w - 160
+    lines = wrap(d, ep["hook"], f_hook, 4, maxw)
+    lh = 118
+    y = h * 0.40 - len(lines) * lh / 2
+    for ln in lines:
+        draw_centered(d, cx, y, ln, f_hook, INK, 4)
+        y += lh
+
+    d.line([(cx - 90, y + 46), (cx + 90, y + 46)], fill=accent, width=3)
+    f_book = font(fpath, 34)
+    draw_centered(d, cx, y + 86, "《" + ep["book"] + "》", f_book, accent, 6)
+    f_note = font(fpath, 24)
+    draw_centered(d, cx, h * 0.86, data["account"]["slogan"], f_note, MUTED, 8)
     return Image.alpha_composite(img, layer).convert("RGB")
 
 
 def main():
     data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    fpath = pick_font()
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for old in OUT_DIR.glob("frame_*.png"):
-        old.unlink()
+    fpath, fbold = pick_font(False), pick_font(True)
+    v = data["video"]
     themes = data["themes"]
-    default_theme = themes.get(data.get("video", {}).get("theme", "forest"), themes["forest"])
+    total_eps = len(data["episodes"])
 
-    files = []
-    files.append(render_intro(data, default_theme, fpath))
-    total = len(data["cards"])
-    for i, card in enumerate(data["cards"]):
-        files.append(render_card(data, themes.get(card.get("theme"), default_theme), card, fpath, i, total))
-    files.append(render_outro(data, default_theme, fpath))
+    for ep in data["episodes"]:
+        ep_dir = OUT / ep["id"]
+        frames_dir = ep_dir / "frames"
+        frames_dir.mkdir(parents=True, exist_ok=True)
+        for old in frames_dir.glob("frame_*.png"):
+            old.unlink()
+        theme = themes.get(ep.get("theme"), themes["paper"])
+        page = ep["id"] + " · 读后随笔"
 
-    for i, im in enumerate(files):
-        im.save(OUT_DIR / ("frame_%03d.png" % i), "PNG", optimize=True)
+        frames = [(f_hook(data, ep, theme, fpath, fbold, page), v["hookSeconds"])]
+        frames.append((f_book(data, ep, theme, fpath, fbold, page), v["bookSeconds"]))
+        for i, line in enumerate(ep["lines"]):
+            frames.append((f_line(data, ep, theme, fpath, fbold, page, i, len(ep["lines"]), line), v["lineSeconds"]))
+        frames.append((f_quote(data, ep, theme, fpath, fbold, page), v["quoteSeconds"]))
+        frames.append((f_end(data, ep, theme, fpath, fbold, page), v["endSeconds"]))
 
-    # 供 shell 腳本讀取的分鏡時長清單（秒）
-    v = data.get("video", {})
-    durations = [v.get("introSeconds", 3.5)] + [v.get("cardSeconds", 6)] * total + [v.get("outroSeconds", 4)]
-    (OUT_DIR / "durations.json").write_text(json.dumps(durations, ensure_ascii=False), encoding="utf-8")
-    print("frames:", len(files), "font:", fpath)
-    print("durations:", durations, "total:", sum(durations), "s")
+        for i, (im, _) in enumerate(frames):
+            im.save(frames_dir / ("frame_%03d.png" % i), "PNG", optimize=True)
+        (frames_dir / "durations.json").write_text(
+            json.dumps([d for _, d in frames], ensure_ascii=False), encoding="utf-8")
+
+        cd = data["cover"]["douyin"]
+        cx = data["cover"]["xiaohongshu"]
+        make_cover(data, ep, theme, fpath, fbold, cd["width"], cd["height"], "douyin").save(
+            ep_dir / "cover-douyin.png", "PNG", optimize=True)
+        make_cover(data, ep, theme, fpath, fbold, cx["width"], cx["height"], "xhs").save(
+            ep_dir / "cover-xiaohongshu.png", "PNG", optimize=True)
+
+        print("%s 《%s》: %d 帧, %.1f 秒, 封面 2 张" % (ep["id"], ep["book"], len(frames), sum(d for _, d in frames)))
+    print("字体:", fpath, "| 共", total_eps, "期")
 
 
 if __name__ == "__main__":

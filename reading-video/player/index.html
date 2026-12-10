@@ -1,326 +1,216 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>未來書店 · 讀書短片</title>
+<title>未来书屋 · 抖音/小红书竖屏短视频预览</title>
 <style>
   :root {
-    --accent: #B7D99A;
-    --glow: rgba(183, 217, 154, 0.26);
-    --bgA: #101F17;
-    --bgB: #29412C;
-    --ink: #F6F1E6;
-    --muted: rgba(246, 241, 230, 0.58);
-    --serif: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
-    --sans: "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --accent: #E8C99B;
+    --glow: rgba(232,201,155,.28);
+    --bgA: #171B19;
+    --bgB: #3B3127;
   }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #0B1310; }
-  body { font-family: var(--serif); color: var(--ink); -webkit-font-smoothing: antialiased; }
-  #stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
-  .bg {
-    position: absolute; inset: 0;
-    background: linear-gradient(135deg, var(--bgA) 0%, var(--bgB) 100%);
-    transition: background 1.6s ease;
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    min-height:100vh; background:#0d100e; color:#e9e4d8;
+    font-family:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","SimSun",serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:18px; padding:18px;
   }
-  .bg::after {
-    content: ""; position: absolute; inset: 0;
-    background:
-      radial-gradient(ellipse 70% 55% at 72% 18%, var(--glow) 0%, transparent 68%),
-      radial-gradient(ellipse 55% 45% at 18% 88%, rgba(255,255,255,0.045) 0%, transparent 70%),
-      linear-gradient(180deg, rgba(0,0,0,0.12) 0%, transparent 40%, rgba(0,0,0,0.42) 100%);
-    pointer-events: none;
-    transition: background 1.6s ease;
+  .bar {
+    width:min(92vw, 560px); display:flex; align-items:center; justify-content:space-between;
+    gap:10px; font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px; letter-spacing:.12em; color:#a8b0a6; flex-wrap:wrap;
   }
-  .orb {
-    position: absolute; width: 46vw; height: 46vw; border-radius: 50%;
-    left: 58%; top: -16vw;
-    background: radial-gradient(circle, var(--glow) 0%, transparent 65%);
-    filter: blur(28px); opacity: 0.85;
-    animation: drift 26s ease-in-out infinite alternate;
+  .bar b { color:#e9e4d8; font-weight:600; letter-spacing:.2em; }
+  .bar button {
+    background:#1b231d; color:#d8dfd4; border:1px solid #334036; border-radius:6px;
+    padding:6px 12px; font-size:12px; letter-spacing:.1em; cursor:pointer;
+    font-family:inherit;
   }
-  .grain {
-    position: absolute; inset: 0; opacity: 0.16; pointer-events: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
-    mix-blend-mode: soft-light;
+  .bar button:hover { border-color:var(--accent); color:var(--accent); }
+  .bar button.on { background:var(--accent); color:#171b19; border-color:var(--accent); }
+  .phone {
+    position:relative; width:min(50vh * 0.5625, 92vw); aspect-ratio:9/16;
+    max-height:86vh; overflow:hidden; border-radius:14px;
+    box-shadow:0 24px 80px rgba(0,0,0,.6);
+    background:linear-gradient(160deg,var(--bgA),var(--bgB));
+    transition:background 1s ease;
   }
-  @keyframes drift {
-    0% { transform: translate(0,0) scale(1); }
-    100% { transform: translate(-9vw, 7vh) scale(1.16); }
+  .phone::before {
+    content:""; position:absolute; inset:0;
+    background:radial-gradient(ellipse 75% 42% at 68% 30%, var(--glow), transparent 70%);
+    transition:background 1s ease;
   }
-  .vignette { position: absolute; inset: 0; box-shadow: inset 0 0 22vw rgba(0,0,0,0.55); pointer-events: none; }
-
-  .frame {
-    position: absolute; inset: 0; display: flex; flex-direction: column;
-    justify-content: center; padding: 6.5vh 9vw;
-    opacity: 0; transform: translateY(18px) scale(0.988);
-    transition: opacity 1.05s ease, transform 1.4s cubic-bezier(.2,.7,.2,1);
-    pointer-events: none;
+  .phone::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    box-shadow:inset 0 0 120px rgba(0,0,0,.45);
   }
-  .frame.show { opacity: 1; transform: translateY(0) scale(1); }
-  .frame.leaving { opacity: 0; transform: translateY(-14px) scale(1.012); transition: opacity .7s ease, transform .9s ease; }
-
-  .corner {
-    position: absolute; top: 5.2vh; left: 9vw; right: 9vw;
-    display: flex; justify-content: space-between; align-items: baseline;
-    font-family: var(--sans); font-size: clamp(11px, 1.05vw, 19px);
-    letter-spacing: .34em; color: var(--muted);
+  .top {
+    position:absolute; top:10.6%; left:7.4%; right:7.4%;
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(9px,1.05vw,14px); letter-spacing:.28em; color:rgba(246,241,230,.62);
   }
-  .corner .brand { color: var(--ink); letter-spacing: .42em; font-weight: 600; }
-  .corner .ep { letter-spacing: .24em; }
-  .rule { position: absolute; bottom: 6.2vh; left: 9vw; width: 7vw; height: 1px; background: var(--accent); opacity: .75; }
-
-  .intro-title {
-    font-size: clamp(52px, 8.2vw, 150px); letter-spacing: .22em; line-height: 1.15;
-    text-shadow: 0 0 60px var(--glow);
+  .top b { font-size:clamp(11px,1.3vw,17px); color:#f6f1e6; letter-spacing:.3em; }
+  .topline { position:absolute; top:14.2%; left:7.4%; right:7.4%; height:1px; background:rgba(246,241,230,.16); }
+  .bottomline { position:absolute; bottom:16.7%; left:7.4%; width:12%; height:2px; background:var(--accent); opacity:.8; }
+  .booktag {
+    position:absolute; bottom:13.9%; left:7.4%;
+    font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(8px,.9vw,12px); letter-spacing:.14em; color:rgba(246,241,230,.58);
   }
-  .intro-sub { margin-top: 3.4vh; font-family: var(--sans); font-size: clamp(13px, 1.35vw, 25px); letter-spacing: .5em; color: var(--muted); }
-  .intro-mark { margin-top: 6vh; display: flex; align-items: center; gap: 1.4vw; font-family: var(--sans); font-size: clamp(11px, 1vw, 18px); letter-spacing: .32em; color: var(--accent); }
-  .intro-mark i { display:block; width: 5vw; height: 1px; background: var(--accent); opacity: .7; }
-
-  .section {
-    font-family: var(--sans); font-size: clamp(12px, 1.15vw, 21px);
-    letter-spacing: .62em; color: var(--accent); margin-bottom: 4.2vh;
-    opacity: 0; transform: translateY(12px);
+  .disclaimer {
+    position:absolute; bottom:11.4%; left:7.4%;
+    font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(7px,.8vw,11px); letter-spacing:.12em; color:rgba(246,241,230,.36);
   }
-  .show .section { animation: rise .95s .18s cubic-bezier(.2,.7,.2,1) forwards; }
-  .quote {
-    max-width: 78vw; font-size: clamp(34px, 4.6vw, 88px);
-    line-height: 1.62; letter-spacing: .055em; font-weight: 500;
-    text-shadow: 0 2px 42px rgba(0,0,0,.5);
-    opacity: 0; transform: translateY(22px);
+  .content {
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    justify-content:center; align-items:center; padding:0 8.5%; text-align:center;
+    opacity:0; transform:translateY(14px);
+    transition:opacity .7s ease, transform .9s ease;
   }
-  .show .quote { animation: rise 1.15s .42s cubic-bezier(.2,.7,.2,1) forwards; }
-  .meta { margin-top: 5vh; font-family: var(--sans); font-size: clamp(11px, 1.05vw, 19px); letter-spacing: .28em; color: var(--muted); opacity: 0; }
-  .show .meta { animation: rise 1s .95s ease forwards; }
-  .bookline { color: var(--ink); letter-spacing: .16em; margin-bottom: 1.4vh; }
-  @keyframes rise { to { opacity: 1; transform: translateY(0); } }
-
-  .outro-quote { font-size: clamp(30px, 3.8vw, 70px); letter-spacing: .14em; line-height: 1.6; }
-  .outro-brand { margin-top: 6vh; font-size: clamp(20px, 2.4vw, 44px); letter-spacing: .5em; color: var(--accent); }
-
-  #hud {
-    position: absolute; right: 2vw; bottom: 2.4vh; display: flex; gap: 1.2vw;
-    font-family: var(--sans); font-size: 11px; letter-spacing: .18em;
-    color: rgba(246,241,230,.34); opacity: 0; transition: opacity .4s;
+  .content.show { opacity:1; transform:translateY(0); }
+  .idx {
+    font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(9px,1vw,14px); letter-spacing:.45em; color:var(--accent);
+    margin-bottom:5.5%;
   }
-  #stage:hover #hud { opacity: 1; }
-  #hud b { font-weight: 500; color: rgba(246,241,230,.62); }
-  #paused {
-    position: absolute; inset: 0; display: none; place-items: center;
-    font-family: var(--sans); font-size: 14px; letter-spacing: .5em; color: var(--muted);
-    background: rgba(0,0,0,.28); backdrop-filter: blur(2px);
+  .big {
+    font-size:clamp(20px,2.75vw,40px); line-height:1.72; letter-spacing:.04em;
+    font-weight:600; text-shadow:0 2px 30px rgba(0,0,0,.45);
   }
-  #paused.on { display: grid; }
-  #hint {
-    position: absolute; left: 9vw; bottom: 6.2vh; font-family: var(--sans);
-    font-size: clamp(10px, .85vw, 15px); letter-spacing: .22em; color: var(--muted);
-    opacity: 0; transition: opacity 1s;
+  .body {
+    font-size:clamp(16px,2.05vw,30px); line-height:1.85; letter-spacing:.03em;
+    text-align:left; width:100%; text-shadow:0 2px 30px rgba(0,0,0,.45);
   }
-  #hint.on { opacity: .85; }
+  .quote { color:var(--accent); font-weight:600; }
+  .mark { position:absolute; top:32%; left:8%; font-size:clamp(60px,9vw,140px); color:var(--accent); opacity:.22; }
+  .rule { width:18%; height:2px; background:var(--accent); margin-top:5%; opacity:.85; }
+  .sub {
+    margin-top:4.5%; font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(9px,1.05vw,15px); letter-spacing:.22em; color:rgba(246,241,230,.62);
+  }
+  .name { font-size:clamp(26px,3.6vw,52px); letter-spacing:.32em; font-weight:600; }
+  .slogan { margin-top:4%; color:var(--accent); font-size:clamp(12px,1.5vw,20px); letter-spacing:.3em; }
+  .cta { margin-top:7%; font-size:clamp(12px,1.5vw,19px); line-height:1.8; letter-spacing:.05em; }
+  .hint {
+    font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:11px; letter-spacing:.14em; color:#6e7a70;
+  }
 </style>
 </head>
 <body>
-<div id="stage">
-  <div class="bg"></div><div class="orb"></div><div class="grain"></div><div class="vignette"></div>
-  <div class="corner"><span class="brand" id="brandTop">未來書店</span><span class="ep" id="epTop">第 01 輯 · 讀書短片</span></div>
-  <div id="frame" class="frame"></div>
-  <div class="rule"></div>
-  <div id="hint">點擊畫面開啟音樂 · 空格暫停 · ← → 切換 · F 全螢幕 · M 音樂</div>
-  <div id="hud"><span><b>SPACE</b> 暫停</span><span><b>← →</b> 分鏡</span><span><b>F</b> 全螢幕</span><span><b>M</b> 音樂</span></div>
-  <div id="paused">已暫停</div>
+<div class="bar">
+  <span><b>未来书屋</b> · 竖屏短视频预览</span>
+  <span id="epbtns"></span>
+  <span>
+    <button id="prev">上一镜</button>
+    <button id="play">暂停</button>
+    <button id="next">下一镜</button>
+    <button id="fs">全屏</button>
+  </span>
 </div>
+<div class="phone" id="phone">
+  <div class="top"><b id="acct">未来书屋</b><span id="eptag">EP01 · 读后随笔</span></div>
+  <div class="topline"></div>
+  <div class="content" id="content"></div>
+  <div class="bottomline"></div>
+  <div class="booktag" id="booktag"></div>
+  <div class="disclaimer" id="disclaimer"></div>
+</div>
+<div class="hint" id="hint">9:16 · 1080×1920 画面等比预览 · 空格暂停 · 左右方向键切换分镜</div>
 
 <script>
 "use strict";
-
-/* 內嵌兜底資料：直接以 file:// 開啟時也能播放；正式內容以 data/books.json 為準。 */
-const DEFAULT_DATA = {
-  brand: { name: "未來書店", tagline: "每天一句，陪你翻開新的一頁", episode: "第 01 輯 · 讀書短片" },
-  video: { introSeconds: 3.5, cardSeconds: 6, outroSeconds: 4, theme: "forest" },
+const DATA = {
+  account: { name:"未来书屋", slogan:"每天一页，慢慢读", note:"文案原创 · 未引用书籍原文" },
+  video: { hookSeconds:3, bookSeconds:3, lineSeconds:5.5, quoteSeconds:5, endSeconds:4 },
   themes: {
-    dawn:  { accent:"#F7C987", glow:"rgba(247,201,135,0.32)", bgA:"#111827", bgB:"#3B2233" },
-    paper: { accent:"#F3E3C3", glow:"rgba(243,227,195,0.26)", bgA:"#16201C", bgB:"#3A2B22" },
-    river: { accent:"#8FD3C7", glow:"rgba(143,211,199,0.28)", bgA:"#0D1B26", bgB:"#173A42" },
-    forest:{ accent:"#B7D99A", glow:"rgba(183,217,154,0.26)", bgA:"#101F17", bgB:"#29412C" },
-    ember: { accent:"#F2A65A", glow:"rgba(242,166,90,0.30)", bgA:"#1E1210", bgB:"#4A241C" },
-    night: { accent:"#C7B8FF", glow:"rgba(199,184,255,0.28)", bgA:"#0B1020", bgB:"#24214A" }
+    paper:  { accent:"#E8C99B", glow:"rgba(232,201,155,.28)", bgA:"#171B19", bgB:"#3B3127" },
+    forest: { accent:"#B7D99A", glow:"rgba(183,217,154,.26)", bgA:"#101F17", bgB:"#2A3E2B" },
+    night:  { accent:"#C7B8FF", glow:"rgba(199,184,255,.26)", bgA:"#0B1020", bgB:"#2A2340" }
   },
-  cards: [
-    { section:"關於開始",   text:"今天讀到的每一頁，都會在某個明天替你說話。", book:"", author:"", source:"未來書店 · 編輯部", theme:"dawn" },
-    { section:"關於慢讀",   text:"別急著翻到結局，先把這一頁讀透。",           book:"", author:"", source:"未來書店 · 編輯部", theme:"paper" },
-    { section:"關於自己",   text:"一本書最動人的地方，是它讓你重新認識自己。", book:"", author:"", source:"未來書店 · 編輯部", theme:"river" },
-    { section:"關於節奏",   text:"慢一點沒關係，方向比速度更重要。",           book:"", author:"", source:"未來書店 · 編輯部", theme:"forest" },
-    { section:"關於記錄",   text:"把今天過成一行值得摘錄的句子。",             book:"", author:"", source:"未來書店 · 編輯部", theme:"ember" },
-    { section:"關於燈光",   text:"燈光落在書頁上，也落在願意開始的人身上。",   book:"", author:"", source:"未來書店 · 編輯部", theme:"night" },
-    { section:"關於重讀",   text:"每一次重讀，都是和過去的自己重新見面。",     book:"", author:"", source:"未來書店 · 編輯部", theme:"dawn" },
-    { section:"關於疑問",   text:"心裡有疑問的人，往往離答案更近。",           book:"", author:"", source:"未來書店 · 編輯部", theme:"paper" },
-    { section:"關於空白",   text:"留一頁空白給今天，讓驚喜自己走進來。",       book:"", author:"", source:"未來書店 · 編輯部", theme:"river" },
-    { section:"關於合上書", text:"願你合上書時，心裡比翻開時更亮。",           book:"", author:"", source:"未來書店 · 編輯部", theme:"forest" }
+  episodes: [
+    { id:"EP01", book:"暮色将尽", bookNote:"本期书目 · 读后随笔",
+      hook:"你有多久，没为一句话停下来过？",
+      lines:["我们总以为，日子省着过，才算没有浪费。","后来才懂，肯为一页纸慢下来的下午，才是真正被用掉的时间。","书不催人赶路，它只把你还给此刻。","合上书的时候，屋里什么都没变，你变了一点。"],
+      quote:"静下来，让一页纸替你把心填满。",
+      cta:"评论区留一句，最近让你停下来的那句话。", theme:"paper" },
+    { id:"EP02", book:"瓦尔登湖", bookNote:"本期书目 · 读后随笔",
+      hook:"一个人待着，真的算孤独吗？",
+      lines:["我们把日程排满，好像空下来就是亏了。","可有些答案，只在没人说话的时候才肯出现。","独处不是把自己关起来，是终于听得见自己。","一桌、一灯、一页书，就够把一天安放好。"],
+      quote:"安静不是空，是留给自己的一整片地方。",
+      cta:"你最近一次好好独处，是在什么时候？", theme:"forest" },
+    { id:"EP03", book:"小王子", bookNote:"本期书目 · 读后随笔",
+      hook:"你有没有，把重要的人看漏过？",
+      lines:["我们太习惯用效率去衡量一段关系。","回消息要快，见面要赶，连关心都像在完成任务。","可真正留下来的，往往是那些肯慢慢耗掉的时间。","被认真对待过的人，会一直记得那束光。"],
+      quote:"肯为一个人慢下来，就是最朴素的偏爱。",
+      cta:"想起谁了？把这条转给 TA。", theme:"night" }
   ]
 };
 
-const qs = new URLSearchParams(location.search);
-const SPEED = Math.max(0.25, Math.min(4, parseFloat(qs.get("speed")) || 1));
-const START = Math.max(0, parseInt(qs.get("start") || "0", 10) || 0);
-const AUTO_MUTE = qs.get("mute") === "1";
+let epIdx = 0, stages = [], idx = 0, start = 0, paused = false;
+const phone = document.getElementById("phone");
+const content = document.getElementById("content");
+const epbtns = document.getElementById("epbtns");
 
-let DATA = DEFAULT_DATA;
-let stages = [], idx = 0, stageStart = 0, paused = false;
-const frameEl = document.getElementById("frame");
-const stageEl = document.getElementById("stage");
-const pausedEl = document.getElementById("paused");
-const hintEl = document.getElementById("hint");
-let hintShown = false;
+function esc(s){ return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
 
-function esc(s) {
-  return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+function buildEpButtons(){
+  epbtns.innerHTML = "";
+  DATA.episodes.forEach((ep,i)=>{
+    const b=document.createElement("button");
+    b.textContent=ep.id; b.className = i===epIdx ? "on" : "";
+    b.onclick=()=>{ epIdx=i; buildEpButtons(); build(); };
+    epbtns.appendChild(b);
+  });
 }
-function today() {
-  const d = new Date();
-  return d.getFullYear() + "." + String(d.getMonth()+1).padStart(2,"0") + "." + String(d.getDate()).padStart(2,"0");
+function applyTheme(name){
+  const t=DATA.themes[name]||DATA.themes.paper;
+  const r=document.documentElement.style;
+  r.setProperty("--accent",t.accent); r.setProperty("--glow",t.glow);
+  r.setProperty("--bgA",t.bgA); r.setProperty("--bgB",t.bgB);
 }
-function applyTheme(name) {
-  const t = (DATA.themes && DATA.themes[name]) || DATA.themes.forest;
-  const r = document.documentElement.style;
-  r.setProperty("--accent", t.accent);
-  r.setProperty("--glow", t.glow);
-  r.setProperty("--bgA", t.bgA);
-  r.setProperty("--bgB", t.bgB);
+function build(){
+  const ep=DATA.episodes[epIdx], v=DATA.video;
+  applyTheme(ep.theme);
+  document.getElementById("acct").textContent=DATA.account.name;
+  document.getElementById("eptag").textContent=ep.id+" · 读后随笔";
+  document.getElementById("booktag").textContent="《"+ep.book+"》  "+ep.bookNote;
+  document.getElementById("disclaimer").textContent=DATA.account.note;
+  stages=[{t:"hook",ms:v.hookSeconds*1000},{t:"book",ms:v.bookSeconds*1000}];
+  ep.lines.forEach((s,i)=>stages.push({t:"line",ms:v.lineSeconds*1000,text:s,i,n:ep.lines.length}));
+  stages.push({t:"quote",ms:v.quoteSeconds*1000},{t:"end",ms:v.endSeconds*1000});
+  idx=0; start=performance.now(); render();
 }
-function buildStages() {
-  const v = DATA.video || {};
-  const intro = (v.introSeconds || 3.5) * 1000 / SPEED;
-  const card  = (v.cardSeconds  || 6)   * 1000 / SPEED;
-  const outro = (v.outroSeconds || 4)   * 1000 / SPEED;
-  stages = [{ type:"intro", ms:intro }];
-  DATA.cards.forEach(c => stages.push({ type:"card", ms:card, card:c }));
-  stages.push({ type:"outro", ms:outro });
-  idx = Math.min(START, stages.length - 1);
+function render(){
+  const ep=DATA.episodes[epIdx], s=stages[idx];
+  let html="";
+  if(s.t==="hook") html='<div class="big">'+esc(ep.hook)+'</div><div class="rule"></div><div class="sub">先别划走，这句话想说给你听</div>';
+  else if(s.t==="book") html='<div class="idx">'+esc(ep.bookNote)+'</div><div class="big">《'+esc(ep.book)+'》</div><div class="rule"></div><div class="sub">读到这一页，我停了很久</div>';
+  else if(s.t==="line") html='<div class="idx" style="align-self:flex-start;margin-left:2%">'+String(s.i+1).padStart(2,"0")+" / "+String(s.n).padStart(2,"0")+'</div><div class="body">'+esc(s.text)+'</div>';
+  else if(s.t==="quote") html='<div class="mark">“</div><div class="big quote">'+esc(ep.quote)+'</div><div class="rule"></div>';
+  else html='<div class="name">'+esc(DATA.account.name)+'</div><div class="slogan">'+esc(DATA.account.slogan)+'</div><div class="rule"></div><div class="cta">'+esc(ep.cta)+'</div>';
+  content.className="content";
+  setTimeout(()=>{ content.innerHTML=html; content.classList.add("show"); },260);
+  start=performance.now();
 }
-function render() {
-  const s = stages[idx];
-  applyTheme(s.card ? s.card.theme : (DATA.video && DATA.video.theme) || "forest");
-  frameEl.className = "frame leaving";
-  setTimeout(() => {
-    let html = "";
-    if (s.type === "intro") {
-      html =
-        '<div class="intro-title">' + esc(DATA.brand.name) + '</div>' +
-        '<div class="intro-sub">讀 書 短 片 &nbsp;·&nbsp; ' + esc(today()) + '</div>' +
-        '<div class="intro-mark"><i></i>' + esc(DATA.brand.episode) + '</div>';
-    } else if (s.type === "outro") {
-      html =
-        '<div class="outro-quote">' + esc(DATA.brand.tagline) + '</div>' +
-        '<div class="outro-brand">' + esc(DATA.brand.name) + '</div>';
-    } else {
-      const c = s.card;
-      const bookline = (c.book || c.author)
-        ? '<div class="bookline">《' + esc(c.book) + '》' + (c.author ? " &nbsp; " + esc(c.author) : "") + '</div>' : "";
-      html =
-        '<div class="section">' + esc(c.section) + '</div>' +
-        '<div class="quote">' + esc(c.text) + '</div>' +
-        '<div class="meta">' + bookline + esc(c.source || "") + '</div>';
-    }
-    frameEl.innerHTML = html;
-    frameEl.className = "frame";
-    void frameEl.offsetWidth;
-    frameEl.classList.add("show");
-  }, 380);
-  stageStart = performance.now();
-}
-function next(dir) {
-  idx = (idx + (dir || 1) + stages.length) % stages.length;
-  render();
-}
-function loop(now) {
-  if (!paused && now - stageStart >= stages[idx].ms) next(1);
-  requestAnimationFrame(loop);
-}
-function togglePause() {
-  paused = !paused;
-  pausedEl.classList.toggle("on", paused);
-  if (!paused) stageStart = performance.now() - 1;
-}
-function showHint() {
-  if (hintShown) return;
-  hintShown = true;
-  hintEl.classList.add("on");
-  setTimeout(() => hintEl.classList.remove("on"), 5200);
-}
+function go(d){ idx=(idx+d+stages.length)%stages.length; render(); }
+function loop(now){ if(!paused && now-start>=stages[idx].ms) go(1); requestAnimationFrame(loop); }
 
-/* 生成式背景音樂：五聲音階撥弦 + 低頻鋪底，首次互動後啟動。 */
-let audio = null, musicOn = false, timer = null;
-function note(freq, dur, vol, type) {
-  if (!audio) return;
-  const o = audio.createOscillator(), g = audio.createGain();
-  o.type = type || "sine"; o.frequency.value = freq;
-  const t = audio.currentTime;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.08);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(audio.destination);
-  o.start(t); o.stop(t + dur + 0.05);
-}
-function startMusic() {
-  if (AUTO_MUTE || musicOn) return;
-  try {
-    audio = new (window.AudioContext || window.webkitAudioContext)();
-    musicOn = true;
-    const scale = [146.83, 164.81, 196.00, 220.00, 246.94, 293.66, 329.63, 392.00];
-    let n = 0;
-    const play = () => {
-      if (!musicOn || !audio) return;
-      const f = scale[n % scale.length];
-      note(f, 2.6, 0.045, "sine");
-      note(f * 2, 1.5, 0.014, "triangle");
-      if (n % 4 === 0) note(73.42, 3.4, 0.030, "sine");
-      n++;
-    };
-    play(); timer = setInterval(play, 1250);
-    showHint();
-  } catch (e) { musicOn = false; }
-}
-function stopMusic() {
-  musicOn = false;
-  if (timer) { clearInterval(timer); timer = null; }
-  if (audio) { try { audio.close(); } catch (e) {} audio = null; }
-}
-
-stageEl.addEventListener("click", startMusic);
-document.addEventListener("keydown", e => {
-  if (e.code === "Space") { e.preventDefault(); togglePause(); }
-  else if (e.code === "ArrowRight") next(1);
-  else if (e.code === "ArrowLeft") next(-1);
-  else if (e.key === "f" || e.key === "F") {
-    if (!document.fullscreenElement) stageEl.requestFullscreen && stageEl.requestFullscreen();
-    else document.exitFullscreen && document.exitFullscreen();
-  }
-  else if (e.key === "m" || e.key === "M") { musicOn ? stopMusic() : (startMusic(), showHint()); }
-  else if (e.key === "1") { idx = 0; render(); }
+document.getElementById("prev").onclick=()=>go(-1);
+document.getElementById("next").onclick=()=>go(1);
+document.getElementById("play").onclick=e=>{ paused=!paused; e.target.textContent=paused?"继续":"暂停"; if(!paused) start=performance.now(); };
+document.getElementById("fs").onclick=()=>{ if(!document.fullscreenElement) phone.requestFullscreen&&phone.requestFullscreen(); else document.exitFullscreen&&document.exitFullscreen(); };
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space"){ e.preventDefault(); document.getElementById("play").click(); }
+  else if(e.code==="ArrowRight") go(1);
+  else if(e.code==="ArrowLeft") go(-1);
 });
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !paused) stageStart = performance.now() - 1;
-});
-
-async function boot() {
-  try {
-    const res = await fetch("../data/books.json", { cache: "no-store" });
-    if (res.ok) {
-      const d = await res.json();
-      if (d && d.brand && Array.isArray(d.cards) && d.cards.length) DATA = d;
-    }
-  } catch (e) { /* file:// 或離線時使用內嵌資料 */ }
-  document.getElementById("brandTop").textContent = DATA.brand.name;
-  document.getElementById("epTop").textContent = DATA.brand.episode;
-  document.title = DATA.brand.name + " · 讀書短片";
-  buildStages();
-  render();
-  requestAnimationFrame(loop);
-  setTimeout(showHint, 1200);
-}
-boot();
+buildEpButtons(); build(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>

@@ -1,58 +1,74 @@
-# 未來書店 · 讀書短片
+# 未来书屋 · 抖音 / 小红书读书短视频
 
-給「未来书屋 / 未來書店」門店螢幕使用的讀書主題短影片。內容、播放器與自動生成流程都在這個目錄裡，改一份 JSON 就能換一期新片。
+面向抖音、小红书的**竖屏 9:16 读书短视频批量生产工程**。改一份 JSON，就能一次生成多期视频、双平台封面和发布文案。
 
-## 這包東西有什麼
+## 定位与风格
 
-| 路徑 | 作用 |
+本工程按「文字共鸣型读书短视频」设计：一本书作引子，一段原创读后随笔作主体，一句金句收尾，结尾引导评论。它不是讲书结构或知识点，也不复述书中情节。
+
+我对参照账号「芸曦读书」的公开信息只做事实归纳：该抖音账号简介写着「静下来读书，用文字填满内心」，并注明「视频同款书籍在商品橱窗」；其一条公开内容以《暮色将尽》为书目、用散文式文字谈生命力，带 `#读书分享 #文字共鸣 #文学` 一类标签。本工程沿用的是**形式**（书目 + 情绪共鸣文案 + 金句 + 话题标签），所有文案均为「未来书屋」原创，没有复制该账号的任何句子。
+
+## 目录
+
+| 路径 | 作用 |
 | --- | --- |
-| `data/books.json` | 唯一的內容源：品牌、配色、片頭／分鏡／片尾時長、10 張書摘卡片 |
-| `player/index.html` | 自包含播放頁，雙擊即可全螢幕循環播放，不需伺服器、不需連網 |
-| `assets/bgm.wav` | 背景音樂（沿用門店展示頁的中式低頻輕音樂） |
-| `scripts/make_frames.py` | 用 Pillow 把 JSON 渲染成 1920×1080 分鏡幀 |
-| `scripts/render_mp4.sh` | 用 ffmpeg 把分鏡幀合成帶轉場與配樂的 MP4 |
-| `.github/workflows/build-reading-video.yml` | 倉庫根目錄的 Actions：推送內容後自動生成 MP4 並發到 Release |
-| `output/` | 本機產生的分鏡幀與 MP4（可不上傳） |
+| `data/books.json` | 唯一内容源：账号信息、视频参数、4 组配色、3 期脚本 |
+| `player/index.html` | 自包含 9:16 预览器，可在浏览器里按分镜节奏预览三期效果 |
+| `scripts/make_frames.py` | 生成每期 8 张 1080×1920 分镜帧 + 抖音/小红书封面 |
+| `scripts/render_mp4.sh` | 批量合成 1080×1920 MP4（淡入淡出转场 + 背景音乐） |
+| `assets/bgm.wav` | 背景音乐 |
+| `publish/发布文案.md` | 抖音、小红书各 3 期的标题、正文与话题标签 |
+| `output/EP01` ～ `EP03` | 每期成品：MP4、两张封面、分镜帧 |
+| `.github/workflows/build-reading-video.yml` | 推送内容后由 GitHub Actions 自动批量出片并发布 Release |
 
-## 三種用法
+## 每期结构（约 37 秒）
 
-**一、門店螢幕直接播（最快）**
+钩子 3 秒 → 书目 3 秒 → 4 句正文各 5.5 秒 → 金句 5 秒 → 落版与互动引导 4 秒。关键信息放在画面中部，上下各留 150px 安全区，避免被平台界面元素遮挡。
 
-用瀏覽器打開 `player/index.html`，按 `F` 全螢幕即可。頁面會自動循環片頭 → 10 張書摘 → 片尾，總長約 67.5 秒。鍵盤：`空格` 暫停、`← →` 切分鏡、`F` 全螢幕、`M` 音樂、`1` 回到開頭。點一下畫面會啟動生成式背景音樂（瀏覽器規定音訊必須由使用者互動觸發）。URL 可加 `?speed=1.5`（加速）、`?mute=1`（靜音）、`?start=3`（從第 3 個分鏡開始）。
-
-也可把這個頁面放進既有的門店展示服務，或在上傳 GitHub 後用 GitHub Pages / jsDelivr 的網址在電視瀏覽器打開。
-
-**二、要一支真正的 MP4（本機）**
+## 本机生成
 
 ```bash
 python -m pip install Pillow
+python -m pip install imageio-ffmpeg        # 本机没有 ffmpeg 时
 python reading-video/scripts/make_frames.py
-python -m pip install imageio-ffmpeg   # 若本機沒有 ffmpeg
 bash reading-video/scripts/render_mp4.sh
 ```
 
-成品在 `reading-video/output/reading-short-YYYYMMDD.mp4`，可直接拷進 U 盤，用門店螢幕或電視的影片播放器循環播放。
+Windows Git Bash 若找不到 ffmpeg，可先设 `FFMPEG_BIN`，或直接用 `imageio-ffmpeg` 提供的二进制。产物落在 `output/EP01` ～ `output/EP03`。
 
-**三、交給 GitHub 自動生成（推薦長期使用）**
+## 换一批新内容
 
-把本目錄（含倉庫根的 `.github/workflows/`）推到 `glusb/bookstore-tv-inspiration` 的 `main` 分支。之後只要修改 `reading-video/data/books.json` 並推送，Actions 就會自動跑完「生成分鏡幀 → 合成 MP4 → 上傳建置產物 → 發一個帶 MP4 附件的 Release」。在倉庫的 Actions 頁也能手動觸發。若倉庫還沒開 Actions，先到 Settings → Actions → General 啟用。
+只需编辑 `data/books.json` 的 `episodes` 数组，每期一条：
 
-## 換一期新內容
+- `id`：期号，也是输出目录名，例如 `EP04`。
+- `book`：书名，画面显示《书名》。
+- `hook`：前 3 秒的钩子，同时用作封面大字。
+- `lines`：正文 4 句，每句一张分镜。
+- `quote`：金句。
+- `cta`：结尾互动引导。
+- `theme`：从 `paper / forest / night / river` 选配色。
 
-只需編輯 `data/books.json`：
+`account.name`、`account.slogan` 改一处即可全批次同步。视频时长在 `video` 里调。
 
-- `brand.name`：門店名。目前沿用電視展示頁已確定的繁體店名 **未來書店**；你這次提到「未来书屋」，若要全店統一改成「未來書屋」，改這一個欄位即可，播放頁與 MP4 會同步變。
-- `brand.episode`：輯次，例如 `第 02 輯 · 讀書短片`。
-- `brand.tagline`：片尾標語。
-- `video.introSeconds / cardSeconds / outroSeconds`：片頭、每張卡片、片尾的秒數。
-- `cards[]`：每張卡片一筆。`section` 是章節小標，`text` 是主句，`theme` 從 6 組配色（`dawn / paper / river / forest / ember / night`）裡選，`source` 是署名。
-- `book` 與 `author` 預設留空：填上真實書名與作者後，畫面會多出一行「《書名》 作者」。
+## 用 GitHub 批量出片
 
-**關於內容來源**：目前的 10 句主文全部取自門店展示頁既有的「書店編輯部」原創文案，是編輯部寫的讀書感悟，**不是任何書籍的原文引文**，所以不會有引文失真或版權問題。若你要改成真正的書摘，請自行核對原文並在 `source` 標明書目資訊；本專案不會代為生成未經核實的書籍引文。
+把仓库根的 `.github/workflows/` 与本目录推到 `main`。之后只要修改 `data/books.json` 并推送，Actions 就会跑「生成分镜帧与封面 → 合成各期 MP4 → 上传构建产物 → 发布带 MP4 与封面的 Release」。也可以在 Actions 页手动触发。若仓库未启用 Actions，先到 Settings → Actions → General 开启。
+
+## 发布要点
+
+- 抖音用 `cover-douyin.png`（1080×1920），小红书用 `cover-xiaohongshu.png`（1080×1440，3:4）。
+- 发布文案直接复制 `publish/发布文案.md`，按当期内容微调话题标签。
+- 文案已烧进画面，静音状态下也能读；平台自动字幕可不开。
+- 若账号已开通商品橱窗，发布时可自行在平台后台关联同款书，这一步不在本工程内。
+
+## 内容合规
+
+- 全部主文案是原创读后随笔，画面与文案包均标注「文案原创 · 未引用书籍原文」。
+- 画面只出现书名，不翻拍书籍内页，不引用大段原文。
+- 若改成真实书摘，请自行核对原文并标注出处；本工程不代生成未核实的书籍引文。
 
 ## 已知限制
 
-- MP4 的轉場是「淡入／淡出到暗場」，不是複雜的運鏡；分鏡幀本身是靜態排版。要加動態效果可在 `make_frames.py` 之後接更多 ffmpeg 濾鏡。
-- `render_mp4.sh` 需要中文字體。Linux 上安裝 `fonts-noto-cjk`；Windows 會自動用 `C:/Windows/Fonts/simsun.ttc` 或微軟雅黑。
-- 播放頁直接以 `file://` 開啟時讀不到外部 JSON，會自動使用內嵌的同一份資料。要讓它讀 `data/books.json`，請用任意靜態伺服器打開（例如 `python -m http.server`）。
-- 本模組與電視端 HAP／U 盤 APK 是獨立的兩條路，互不影響；短影片不需要安裝任何 APP。
+- **当前版本没有旁白配音**，只有文字卡片与背景音乐。若要加人声朗读，需要先生成 TTS 音轨再混入 MP4。
+- 转场是淡入淡出，分镜本身为静态排版；没有真人出镜、翻书实拍或运镜。
+- GitHub Actions 的实际运行结果需要推送后才能验证，本机只验证了帧生成与 MP4 合成链路。

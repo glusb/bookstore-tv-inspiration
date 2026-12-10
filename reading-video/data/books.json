@@ -1,38 +1,77 @@
 {
-  "brand": {
-    "name": "未來書店",
-    "tagline": "每天一句，陪你翻开新的一页",
-    "episode": "第 01 輯 · 讀書短片",
-    "usage": "門店螢幕循環播放 / 社群短影片素材"
+  "account": {
+    "name": "未来书屋",
+    "slogan": "每天一页，慢慢读",
+    "note": "文案原创 · 未引用书籍原文"
   },
   "video": {
-    "width": 1920,
-    "height": 1080,
+    "width": 1080,
+    "height": 1920,
     "fps": 30,
-    "introSeconds": 3.5,
-    "cardSeconds": 6,
-    "outroSeconds": 4,
-    "loop": true,
-    "theme": "forest"
+    "ratio": "9:16",
+    "safeTop": 150,
+    "safeBottom": 150,
+    "hookSeconds": 3,
+    "bookSeconds": 3,
+    "lineSeconds": 5.5,
+    "quoteSeconds": 5,
+    "endSeconds": 4
+  },
+  "cover": {
+    "douyin": { "width": 1080, "height": 1920 },
+    "xiaohongshu": { "width": 1080, "height": 1440 }
   },
   "themes": {
-    "dawn": { "label": "晨光", "accent": "#F7C987", "glow": "rgba(247,201,135,0.32)", "bgA": "#111827", "bgB": "#3B2233" },
-    "paper": { "label": "紙頁", "accent": "#F3E3C3", "glow": "rgba(243,227,195,0.26)", "bgA": "#16201C", "bgB": "#3A2B22" },
-    "river": { "label": "河流", "accent": "#8FD3C7", "glow": "rgba(143,211,199,0.28)", "bgA": "#0D1B26", "bgB": "#173A42" },
-    "forest": { "label": "森林", "accent": "#B7D99A", "glow": "rgba(183,217,154,0.26)", "bgA": "#101F17", "bgB": "#29412C" },
-    "ember": { "label": "爐火", "accent": "#F2A65A", "glow": "rgba(242,166,90,0.30)", "bgA": "#1E1210", "bgB": "#4A241C" },
-    "night": { "label": "夜色", "accent": "#C7B8FF", "glow": "rgba(199,184,255,0.28)", "bgA": "#0B1020", "bgB": "#24214A" }
+    "paper": { "label": "纸页", "accent": "#E8C99B", "glow": "rgba(232,201,155,0.28)", "bgA": "#171B19", "bgB": "#3B3127" },
+    "forest": { "label": "森林", "accent": "#B7D99A", "glow": "rgba(183,217,154,0.26)", "bgA": "#101F17", "bgB": "#2A3E2B" },
+    "night": { "label": "夜色", "accent": "#C7B8FF", "glow": "rgba(199,184,255,0.26)", "bgA": "#0B1020", "bgB": "#2A2340" },
+    "river": { "label": "河流", "accent": "#8FD3C7", "glow": "rgba(143,211,199,0.26)", "bgA": "#0D1B26", "bgB": "#1C3A42" }
   },
-  "cards": [
-    { "section": "關於開始", "text": "今天讀到的每一頁，都會在某個明天替你說話。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "dawn" },
-    { "section": "關於慢讀", "text": "別急著翻到結局，先把這一頁讀透。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "paper" },
-    { "section": "關於自己", "text": "一本書最動人的地方，是它讓你重新認識自己。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "river" },
-    { "section": "關於節奏", "text": "慢一點沒關係，方向比速度更重要。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "forest" },
-    { "section": "關於記錄", "text": "把今天過成一行值得摘錄的句子。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "ember" },
-    { "section": "關於燈光", "text": "燈光落在書頁上，也落在願意開始的人身上。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "night" },
-    { "section": "關於重讀", "text": "每一次重讀，都是和過去的自己重新見面。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "dawn" },
-    { "section": "關於疑問", "text": "心裡有疑問的人，往往離答案更近。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "paper" },
-    { "section": "關於空白", "text": "留一頁空白給今天，讓驚喜自己走進來。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "river" },
-    { "section": "關於合上書", "text": "願你合上書時，心裡比翻開時更亮。", "book": "", "author": "", "source": "未來書店 · 編輯部", "theme": "forest" }
+  "episodes": [
+    {
+      "id": "EP01",
+      "book": "暮色将尽",
+      "bookNote": "本期书目 · 读后随笔",
+      "hook": "你有多久，没为一句话停下来过？",
+      "lines": [
+        "我们总以为，日子省着过，才算没有浪费。",
+        "后来才懂，肯为一页纸慢下来的下午，才是真正被用掉的时间。",
+        "书不催人赶路，它只把你还给此刻。",
+        "合上书的时候，屋里什么都没变，你变了一点。"
+      ],
+      "quote": "静下来，让一页纸替你把心填满。",
+      "cta": "评论区留一句，最近让你停下来的那句话。",
+      "theme": "paper"
+    },
+    {
+      "id": "EP02",
+      "book": "瓦尔登湖",
+      "bookNote": "本期书目 · 读后随笔",
+      "hook": "一个人待着，真的算孤独吗？",
+      "lines": [
+        "我们把日程排满，好像空下来就是亏了。",
+        "可有些答案，只在没人说话的时候才肯出现。",
+        "独处不是把自己关起来，是终于听得见自己。",
+        "一桌、一灯、一页书，就够把一天安放好。"
+      ],
+      "quote": "安静不是空，是留给自己的一整片地方。",
+      "cta": "你最近一次好好独处，是在什么时候？",
+      "theme": "forest"
+    },
+    {
+      "id": "EP03",
+      "book": "小王子",
+      "bookNote": "本期书目 · 读后随笔",
+      "hook": "你有没有，把重要的人看漏过？",
+      "lines": [
+        "我们太习惯用效率去衡量一段关系。",
+        "回消息要快，见面要赶，连关心都像在完成任务。",
+        "可真正留下来的，往往是那些肯慢慢耗掉的时间。",
+        "被认真对待过的人，会一直记得那束光。"
+      ],
+      "quote": "肯为一个人慢下来，就是最朴素的偏爱。",
+      "cta": "想起谁了？把这条转给 TA。",
+      "theme": "night"
+    }
   ]
 }
