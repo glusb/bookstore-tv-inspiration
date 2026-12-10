@@ -6,6 +6,7 @@ const { spawnSync } = require('node:child_process');
 const SCRIPT_DIR = __dirname;
 const PROJECT_ROOT = path.resolve(SCRIPT_DIR, '..');
 const LOCAL_APP_DATA = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+const TOOLS_DIR = process.env.BOOKSTORE_TOOLS_DIR || 'D:\\bookstore-apk-tools';
 
 function step(label, message) {
   console.log('[' + label + '] ' + message);
@@ -30,6 +31,8 @@ function isDir(dirPath) {
 function findJdk() {
   const fixed = [
     process.env.JAVA_HOME,
+    path.join(TOOLS_DIR, 'jdk17'),
+    'D:\\Program Files\\Android\\Android Studio\\jbr',
     'C:\\Program Files\\Android\\Android Studio\\jbr',
     path.join(LOCAL_APP_DATA, 'Programs', 'Android Studio', 'jbr'),
     'C:\\Program Files\\Huawei\\DevEco Studio\\jbr',
@@ -68,6 +71,7 @@ function findSdk() {
   const candidates = [
     process.env.ANDROID_HOME,
     process.env.ANDROID_SDK_ROOT,
+    path.join(TOOLS_DIR, 'android-sdk'),
     path.join(LOCAL_APP_DATA, 'Android', 'Sdk'),
     'C:\\Android\\Sdk',
     'C:\\Program Files\\Android\\Sdk'
@@ -126,7 +130,7 @@ const buildEnv = Object.assign({}, process.env, {
   JAVA_HOME: jdk,
   ANDROID_HOME: sdk,
   ANDROID_SDK_ROOT: sdk,
-  PATH: path.join(jdk, 'bin') + path.delimiter + (process.env.PATH || '')
+  PATH: path.join(jdk, 'bin') + path.delimiter + path.join(TOOLS_DIR, 'gradle-8.7', 'bin') + path.delimiter + (process.env.PATH || '')
 });
 
 step('4/5', '构建 APK...');
