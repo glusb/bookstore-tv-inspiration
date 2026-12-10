@@ -66,7 +66,9 @@ Windows Git Bash 若找不到 ffmpeg，可先设 `FFMPEG_BIN`，或直接用 `im
 
 ## 用 GitHub 批量出片
 
-把仓库根的 `.github/workflows/` 与本目录推到 `main`。之后只要修改 `data/books.json` 并推送，Actions 就会跑「逐段配音 → 生成分镜与封面 → 合成各期 MP4 → 上传构建产物 → 发布带 MP4 与封面的 Release」。也可以在 Actions 页手动触发。若仓库未启用 Actions，先到 Settings → Actions → General 开启。配音依赖访问微软语音服务的网络，actions 环境一般可直连。
+把仓库根的 `.github/workflows/` 与本目录推到 `main`。之后只要修改 `data/books.json` 并推送，Actions 就会跑「逐段配音 → 生成分镜与封面 → 合成各期 MP4 → 上传构建产物 → 尝试发布 Release」。也可以在 Actions 页手动触发。若仓库未启用 Actions，先到 Settings → Actions → General 开启。配音依赖访问微软语音服务的网络，actions 环境一般可直连。
+
+**取片位置**：云端跑完后到 Actions 那次运行的页面底部下载 `social-reading-videos` 产物，解压即是 3 段 MP4 加 6 张封面。Release 那一步标了 `continue-on-error`，因为仓库没有开放 Release 权限时接口返回 404；这一步失败不影响产物，也不会把整条流水线拖红。
 
 ## 发布要点
 
@@ -87,4 +89,4 @@ Windows Git Bash 若找不到 ffmpeg，可先设 `FFMPEG_BIN`，或直接用 `im
 - 出镜素材是一段 5.17 秒的 AI 口播占位片，整屏段取不同时间点、小窗段循环使用，长片中会看出重复；换真人实拍即可解决。
 - 旁白是机器合成语音，情绪起伏不如真人录音；若追求质感，建议自己录一遍替换 `voice/seg_*.mp3`。
 - 转场是淡入淡出，分镜本身为静态排版；没有翻书实拍或运镜。
-- GitHub Actions 的实际运行结果需要推送后才能验证，本机只验证了配音、帧生成与 MP4 合成链路。
+- GitHub Actions 已实际跑通配音、分镜、合成与产物上传（首次运行产物 16.5 MB），但「发布 Release」在本人仓库返回 404，怀疑与仓库的 Release 权限设置有关，我尚未确认具体原因；产物下载不受影响。
