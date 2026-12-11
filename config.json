@@ -1,0 +1,211 @@
+{
+  "version": 6,
+  "updatedAt": "2026-12-11T03:11:48.000Z",
+  "config": {
+    "storeName": "未來書屋",
+    "subtitle": "每天一句，陪你翻开新的一页",
+    "rotateSeconds": 45,
+    "showClock": true,
+    "dateLocale": "zh-CN",
+    "background": {
+      "mode": "image",
+      "images": [
+        "backgrounds/bg-forest.jpg",
+        "backgrounds/bg-river.jpg",
+        "backgrounds/bg-ember.jpg",
+        "backgrounds/bg-stars.jpg",
+        "backgrounds/bg-night.jpg"
+      ],
+      "themes": {
+        "dawn": {
+          "label": "晨光",
+          "accent": "#F7C987",
+          "glow": "rgba(247, 201, 135, 0.32)",
+          "bgA": "#111827",
+          "bgB": "#3B2233"
+        },
+        "paper": {
+          "label": "纸页",
+          "accent": "#F3E3C3",
+          "glow": "rgba(243, 227, 195, 0.26)",
+          "bgA": "#16201C",
+          "bgB": "#3A2B22"
+        },
+        "river": {
+          "label": "河流",
+          "accent": "#8FD3C7",
+          "glow": "rgba(143, 211, 199, 0.28)",
+          "bgA": "#0D1B26",
+          "bgB": "#173A42"
+        },
+        "forest": {
+          "label": "森林",
+          "accent": "#B7D99A",
+          "glow": "rgba(183, 217, 154, 0.26)",
+          "bgA": "#101F17",
+          "bgB": "#29412C"
+        },
+        "ember": {
+          "label": "炉火",
+          "accent": "#F2A65A",
+          "glow": "rgba(242, 166, 90, 0.30)",
+          "bgA": "#1E1210",
+          "bgB": "#4A241C"
+        },
+        "night": {
+          "label": "夜色",
+          "accent": "#C7B8FF",
+          "glow": "rgba(199, 184, 255, 0.28)",
+          "bgA": "#0B1020",
+          "bgB": "#24214A"
+        }
+      }
+    },
+    "music": {
+      "enabled": true,
+      "volume": 0.16,
+      "mode": "playlist",
+      "labels": [
+        "茶禅",
+        "云水禅心",
+        "半山听雨",
+        "新山新雨",
+        "一杯清茶",
+        "清风徐来",
+        "一花一世界"
+      ],
+      "playlist": [
+        "audio/tea-zen.wav",
+        "audio/cloud-water.wav",
+        "audio/rain-hills.wav",
+        "audio/mountain-rain.wav",
+        "audio/clear-tea.wav",
+        "audio/soft-breeze.wav",
+        "audio/one-flower.wav"
+      ]
+    },
+    "buildVersion": 6
+  },
+  "quotes": [
+    {
+      "text": "今天读到的每一页，都会在某个明天替你说话。",
+      "source": "书店编辑部",
+      "theme": "dawn"
+    },
+    {
+      "text": "别急着翻到结局，先把这一页读透。",
+      "source": "书店编辑部",
+      "theme": "paper"
+    },
+    {
+      "text": "一本书最动人的地方，是它让你重新认识自己。",
+      "source": "书店编辑部",
+      "theme": "river"
+    },
+    {
+      "text": "慢一点没关系，方向比速度更重要。",
+      "source": "书店编辑部",
+      "theme": "forest"
+    },
+    {
+      "text": "把今天过成一行值得摘录的句子。",
+      "source": "书店编辑部",
+      "theme": "ember"
+    },
+    {
+      "text": "灯光落在书页上，也落在愿意开始的人身上。",
+      "source": "书店编辑部",
+      "theme": "night"
+    },
+    {
+      "text": "你走过的路，终会成为脚下的注脚。",
+      "source": "书店编辑部",
+      "theme": "dawn"
+    },
+    {
+      "text": "好故事不催人赶路，只陪人看清路。",
+      "source": "书店编辑部",
+      "theme": "paper"
+    },
+    {
+      "text": "心里有疑问的人，往往离答案更近。",
+      "source": "书店编辑部",
+      "theme": "river"
+    },
+    {
+      "text": "留一页空白给今天，让惊喜自己走进来。",
+      "source": "书店编辑部",
+      "theme": "forest"
+    },
+    {
+      "text": "每一次重读，都是和过去的自己重新见面。",
+      "source": "书店编辑部",
+      "theme": "ember"
+    },
+    {
+      "text": "愿你合上书时，心里比翻开时更亮。",
+      "source": "书店编辑部",
+      "theme": "night"
+    },
+    {
+      "text": "风翻动书页，也翻动新的可能。",
+      "source": "书店编辑部",
+      "theme": "dawn"
+    },
+    {
+      "text": "不必成为谁的故事，写好自己的段落就好。",
+      "source": "书店编辑部",
+      "theme": "paper"
+    },
+    {
+      "text": "真正长远的抵达，常常从安静的一页开始。",
+      "source": "书店编辑部",
+      "theme": "river"
+    },
+    {
+      "text": "把根扎深一点，风来时就不必慌张。",
+      "source": "书店编辑部",
+      "theme": "forest"
+    },
+    {
+      "text": "微小的坚持，会在时间里长成清晰的答案。",
+      "source": "书店编辑部",
+      "theme": "ember"
+    },
+    {
+      "text": "夜色再长，也挡不住一盏愿意亮着的灯。",
+      "source": "书店编辑部",
+      "theme": "night"
+    },
+    {
+      "text": "今天种下的好奇，明天会开出理解。",
+      "source": "书店编辑部",
+      "theme": "dawn"
+    },
+    {
+      "text": "读书不是为了记住所有，而是为了懂得选择。",
+      "source": "书店编辑部",
+      "theme": "paper"
+    },
+    {
+      "text": "流水不争先后，却能把石头磨成路。",
+      "source": "书店编辑部",
+      "theme": "river"
+    },
+    {
+      "text": "慢读一页，胜过匆忙翻过一章。",
+      "source": "书店编辑部",
+      "theme": "forest"
+    },
+    {
+      "text": "心里有火，平凡的日子也会发光。",
+      "source": "书店编辑部",
+      "theme": "ember"
+    },
+    {
+      "text": "愿这一页，替我们留住今天的勇气。",
+      "source": "书店编辑部",
+      "theme": "night"
+    }
+  ]
+}
