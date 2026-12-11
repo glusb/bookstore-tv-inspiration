@@ -8,8 +8,16 @@
   var rotateSeconds = Math.max(5, Number(config.rotateSeconds) || 45);
   var showClock = config.showClock !== false;
   var remoteConfig = config.remote || {};
+  var buildVersion = Number(config.buildVersion) || 0;
   var remoteLoaded = false;
   var remoteInFlight = false;
+
+  // 内置素材快照：远程素材加载失败时回退到这里，保证断网也能显示。
+  var builtinImages = Array.isArray((config.background || {}).images)
+    ? (config.background.images).slice() : [];
+  var builtinPlaylist = Array.isArray((config.music || {}).playlist)
+    ? (config.music.playlist).slice() : [];
+  var bgFallbackIndex = 0;
 
   var defaultThemes = {
     dawn: { label: '晨光', accent: '#F7C987', glow: 'rgba(247, 201, 135, 0.32)', bgA: '#111827', bgB: '#3B2233' },
@@ -53,7 +61,7 @@
   };
 
   var weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-  var dailyIndex = 0;
+  var lastDayStamp = 0;
   var currentIndex = 0;
   var phaseStart = Date.now();
   var paused = false;
@@ -79,6 +87,9 @@
       [196.00, 293.66, 349.23, 440.00]
     ];
     var fileAudio = null;
+    var playlist = [];
+    var trackIndex = 0;
+    var usingFallback = false;
 
     function currentVolume() {
       return Math.max(0, Math.min(0.5, Number(musicConfig.volume) || 0.16));
@@ -88,17 +99,70 @@
       return musicConfig.mode === 'file' && musicConfig.src ? String(musicConfig.src) : '';
     }
 
+    function currentPlaylist() {
+      if (usingFallback && builtinPlaylist.length) {
+        return builtinPlaylist.slice();
+      }
+      var raw = Array.isArray(musicConfig.playlist) ? musicConfig.playlist : [];
+      var list = raw
+        .map(function (item) { return typeof item === 'string' ? item.trim() : ''; })
+        .filter(Boolean);
+      if (!list.length) {
+        var single = currentSrc();
+        if (single) {
+          list = [single];
+        }
+      }
+      return list;
+    }
+
+    function playTrack(index) {
+      var list = currentPlaylist();
+      if (!list.length || !fileAudio) {
+        return;
+      }
+      playlist = list;
+      trackIndex = ((index % list.length) + list.length) % list.length;
+      var absoluteSrc = new URL(playlist[trackIndex], window.location.href).href;
+      if (fileAudio.src !== absoluteSrc) {
+        fileAudio.src = absoluteSrc;
+      }
+      fileAudio.volume = currentVolume();
+      var promise = fileAudio.play();
+      if (promise && promise.catch) {
+        promise.catch(function () {});
+      }
+    }
+
     function ensureAudio() {
-      var src = currentSrc();
-      if (!src) {
+      var list = currentPlaylist();
+      if (!list.length) {
         return null;
       }
       if (!fileAudio) {
         fileAudio = new Audio();
-        fileAudio.loop = true;
+        fileAudio.loop = false;
         fileAudio.preload = 'auto';
+        fileAudio.addEventListener('ended', function () {
+          if (!playing) {
+            return;
+          }
+          playTrack(trackIndex + 1);
+        });
+        // 远程曲加载失败时回退到 APK 内置播放列表，避免断网时静音。
+        fileAudio.addEventListener('error', function () {
+          if (!usingFallback && builtinPlaylist.length) {
+            usingFallback = true;
+            trackIndex = 0;
+            playTrack(0);
+          }
+        });
       }
-      var absoluteSrc = new URL(src, window.location.href).href;
+      playlist = list;
+      if (trackIndex >= playlist.length) {
+        trackIndex = 0;
+      }
+      var absoluteSrc = new URL(playlist[trackIndex], window.location.href).href;
       if (fileAudio.src !== absoluteSrc) {
         fileAudio.src = absoluteSrc;
       }
@@ -210,7 +274,7 @@
     }
 
     return {
-      get supported() { return !!AudioContextClass || !!currentSrc(); },
+      get supported() { return !!AudioContextClass || currentPlaylist().length > 0; },
       get playing() { return playing; },
       start: function () {
         var audio = ensureAudio();
@@ -288,6 +352,51 @@
     return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
   }
 
+  var MS_PER_DAY = 86400000;
+
+  // 累积解锁：以 quotaStartDate 为第 1 天，每天新增 quotaPerDay 句。
+  // 第 N 天的可选池 = 前 N*5 句（上限为全部句子），当天只在这个池里循环。
+  function quotaConfig() {
+    var perDay = Math.max(1, Number(config.quotaPerDay) || 5);
+    var startDate = config.quotaStartDate || '2026-12-11';
+    var parts = String(startDate).split('-');
+    var start = new Date(
+      Number(parts[0]) || 2026,
+      (Number(parts[1]) || 1) - 1,
+      Number(parts[2]) || 1
+    );
+    if (isNaN(start.getTime())) {
+      start = new Date(2026, 11, 11);
+    }
+    return { perDay: perDay, start: start };
+  }
+
+  function unlockedCount() {
+    var total = quotes.length;
+    if (!total) {
+      return 0;
+    }
+    var qc = quotaConfig();
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var dayNumber = Math.floor((today.getTime() - qc.start.getTime()) / MS_PER_DAY) + 1;
+    if (dayNumber < 1) {
+      dayNumber = 1;
+    }
+    var unlocked = dayNumber * qc.perDay;
+    return Math.min(total, unlocked);
+  }
+
+  // 把索引规范到当天已解锁的池子里，避免跨天后索引越界。
+  function clampToPool() {
+    var poolSize = unlockedCount();
+    if (poolSize <= 0) {
+      currentIndex = 0;
+      return;
+    }
+    currentIndex = ((currentIndex % poolSize) + poolSize) % poolSize;
+  }
+
   function applyTheme(name) {
     var theme = themes[name] || themes.dawn;
     var root = document.documentElement;
@@ -297,7 +406,7 @@
     root.style.setProperty('--bg-b', theme.bgB);
   }
 
-  function applyBackgroundImage(path) {
+  function paintBackground(path) {
     if (!path) {
       document.body.classList.remove('has-bg-image');
       document.body.style.backgroundImage = '';
@@ -305,12 +414,31 @@
       document.body.style.backgroundPosition = '';
       return;
     }
-
     var safePath = String(path).replace(/"/g, '%22');
     document.body.style.backgroundImage = 'url("' + safePath + '")';
     document.body.style.backgroundSize = 'cover';
     document.body.style.backgroundPosition = 'center';
     document.body.classList.add('has-bg-image');
+  }
+
+  // 远程素材（http(s)）先预加载，失败时回退到 APK 内置背景。
+  function applyBackgroundImage(path) {
+    if (!path) {
+      paintBackground('');
+      return;
+    }
+    var src = String(path);
+    if (!/^https?:\/\//i.test(src)) {
+      paintBackground(src);
+      return;
+    }
+    var probe = new Image();
+    probe.onload = function () { paintBackground(src); };
+    probe.onerror = function () {
+      var fallback = builtinImages[bgFallbackIndex % Math.max(1, builtinImages.length)];
+      paintBackground(fallback || '');
+    };
+    probe.src = src;
   }
 
   function updateMusicButton() {
@@ -383,12 +511,20 @@
 
   function applyRemotePayload(payload) {
     if (!payload || typeof payload !== 'object') {
-      return;
+      return false;
+    }
+
+    // 版本保护：线上配置比安装包旧时一律忽略，避免旧内容把店名与素材改回去。
+    var incomingVersion = Number(payload.version) || 0;
+    if (buildVersion > 0 && incomingVersion < buildVersion) {
+      window.BOOKSTORE_REMOTE_STATUS = 'skipped: stale version ' + incomingVersion + ' < build ' + buildVersion;
+      return false;
     }
 
     var nextConfig = payload.config && typeof payload.config === 'object' ? payload.config : {};
     var mergedConfig = Object.assign({}, config, nextConfig);
     mergedConfig.remote = remoteConfig;
+    mergedConfig.buildVersion = buildVersion;
     config = mergedConfig;
     bgConfig = config.background || {};
     musicConfig = config.music || {};
@@ -403,7 +539,7 @@
     rebuildThemeConfig();
 
     if (el.storeName) {
-      el.storeName.textContent = config.storeName || '未來書店';
+      el.storeName.textContent = config.storeName || '未來書屋';
     }
     if (el.subtitle) {
       el.subtitle.textContent = config.subtitle || '每天一句，陪你翻开新的一页';
@@ -412,28 +548,15 @@
       el.meta.style.display = showClock ? '' : 'none';
     }
 
-    if (quotes.length) {
-      dailyIndex = getDayStamp(new Date()) % quotes.length;
-    } else {
-      dailyIndex = 0;
-    }
-
+    // 累积池关键：每次刷新都把索引约束回「当天已解锁」范围，
+    // 且只在首次加载时重置起点，避免 60 秒一次的刷新打断正在显示的那句。
+    clampToPool();
     if (!remoteLoaded) {
-      currentIndex = dailyIndex;
+      currentIndex = 0;
       remoteLoaded = true;
-    } else {
-      currentIndex = currentIndex % Math.max(1, quotes.length);
+      clampToPool();
     }
     phaseStart = Date.now();
-
-    if (remoteConfig.applyBackground !== false) {
-      if (bgConfig.mode === 'image' && backgroundImages.length) {
-        imageIndex = imageIndex % backgroundImages.length;
-        applyBackgroundImage(backgroundImages[imageIndex]);
-      } else {
-        applyBackgroundImage('');
-      }
-    }
 
     if (remoteConfig.applyMusic !== false) {
       var wasPlaying = musicEngine.playing;
@@ -449,6 +572,7 @@
     renderQuote();
     updateMusicButton();
     updateBackgroundButton();
+    return true;
   }
 
   function buildEndpointList() {
@@ -483,8 +607,8 @@
         return response.json();
       })
       .then(function (payload) {
-        applyRemotePayload(payload);
-        window.BOOKSTORE_REMOTE_STATUS = 'ok';
+        var applied = applyRemotePayload(payload);
+        window.BOOKSTORE_REMOTE_STATUS = applied ? 'ok' : 'skipped: stale version';
         remoteInFlight = false;
       })
       .catch(function () {
@@ -518,15 +642,24 @@
       return;
     }
 
-    var quote = quotes[currentIndex % quotes.length] || {};
+    clampToPool();
+    var poolSize = unlockedCount();
+    var quote = quotes[currentIndex % Math.max(1, poolSize)] || {};
     applyTheme(bgOverride || quote.theme);
+
+    // 换句同步换图：图片索引由句子索引派生，保证每次换文案时背景一起切换。
+    if (bgConfig.mode === 'image' && backgroundImages.length) {
+      imageIndex = currentIndex % backgroundImages.length;
+      applyBackgroundImage(backgroundImages[imageIndex]);
+      updateBackgroundButton();
+    }
 
     el.quoteCard.classList.remove('is-visible');
     void el.quoteCard.offsetWidth;
 
     el.quoteText.textContent = quote.text || '愿你今天有一页好故事。';
-    el.quoteSource.textContent = '— ' + (quote.source || '书店编辑部');
-    el.dayLabel.textContent = '今日第 ' + (dailyIndex + 1) + ' 句 / 共 ' + quotes.length + ' 句';
+    el.quoteSource.textContent = '— ' + (quote.source || '書屋編輯部');
+    el.dayLabel.textContent = '今日第 ' + (currentIndex + 1) + ' 句';
 
     requestAnimationFrame(function () {
       el.quoteCard.classList.add('is-visible');
@@ -534,7 +667,8 @@
   }
 
   function advance() {
-    currentIndex = (currentIndex + 1) % Math.max(1, quotes.length);
+    var poolSize = unlockedCount();
+    currentIndex = (currentIndex + 1) % Math.max(1, poolSize);
     phaseStart = Date.now();
     renderQuote();
   }
@@ -554,11 +688,21 @@
         elapsed = 0;
       }
     }
+
+    // 跨天时解锁新的句子池：日期戳变化就把索引纳入新池并立即换句。
+    var dayStamp = getDayStamp(now);
+    if (dayStamp !== lastDayStamp) {
+      if (lastDayStamp !== 0) {
+        clampToPool();
+        renderQuote();
+      }
+      lastDayStamp = dayStamp;
+    }
   }
 
   function init() {
     if (el.storeName) {
-      el.storeName.textContent = config.storeName || '未來書店';
+      el.storeName.textContent = config.storeName || '未來書屋';
     }
     if (el.subtitle) {
       el.subtitle.textContent = config.subtitle || '每天一句，陪你翻开新的一页';
@@ -567,9 +711,9 @@
       el.meta.style.display = 'none';
     }
 
-    var today = new Date();
-    dailyIndex = quotes.length ? getDayStamp(today) % quotes.length : 0;
-    currentIndex = dailyIndex;
+    lastDayStamp = getDayStamp(new Date());
+    currentIndex = 0;
+    clampToPool();
     phaseStart = Date.now();
 
     if (bgConfig.mode === 'image' && backgroundImages.length) {
