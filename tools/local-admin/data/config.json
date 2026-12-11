@@ -1,15 +1,21 @@
 {
-  "version": 2,
-  "updatedAt": "2026-12-09T08:13:23.044Z",
+  "version": 6,
+  "updatedAt": "2026-12-11T03:11:48.000Z",
   "config": {
-    "storeName": "未來書店",
+    "storeName": "未來書屋",
     "subtitle": "每天一句，陪你翻开新的一页",
     "rotateSeconds": 45,
     "showClock": true,
     "dateLocale": "zh-CN",
     "background": {
       "mode": "image",
-      "images": ["backgrounds/forest-light.png"],
+      "images": [
+        "backgrounds/bg-forest.jpg",
+        "backgrounds/bg-river.jpg",
+        "backgrounds/bg-ember.jpg",
+        "backgrounds/bg-stars.jpg",
+        "backgrounds/bg-night.jpg"
+      ],
       "themes": {
         "dawn": {
           "label": "晨光",
@@ -58,9 +64,27 @@
     "music": {
       "enabled": true,
       "volume": 0.16,
-      "mode": "file",
-      "src": "audio/chinese-calm.wav"
-    }
+      "mode": "playlist",
+      "labels": [
+        "茶禅",
+        "云水禅心",
+        "半山听雨",
+        "新山新雨",
+        "一杯清茶",
+        "清风徐来",
+        "一花一世界"
+      ],
+      "playlist": [
+        "audio/tea-zen.wav",
+        "audio/cloud-water.wav",
+        "audio/rain-hills.wav",
+        "audio/mountain-rain.wav",
+        "audio/clear-tea.wav",
+        "audio/soft-breeze.wav",
+        "audio/one-flower.wav"
+      ]
+    },
+    "buildVersion": 6
   },
   "quotes": [
     {
